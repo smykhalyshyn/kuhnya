@@ -326,8 +326,9 @@ function vPlan(){const days=[...Array(7)].map((_,i)=>addDays(ui.week,i));const a
  const nav=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="ib" data-act="wk" data-n="-1" aria-label="Попередній тиждень">${ic('left')}</button><b style="font-size:15px">${esc(rng)}</b><button class="ib" data-act="wk" data-n="1" aria-label="Наступний тиждень">${ic('right')}</button></div>`;
  const nod=S.plan.filter(p=>!p.day).sort((x,y)=>(x.cooked?1:0)-(y.cooked?1:0));
  let h=sel?head('Видалити з плану','Позначте, що прибрати')+nav+strip:head('План',ui.sel?'Від '+dayLong(ui.sel).toLowerCase()+' і далі':'Що готувати й купувати',acts)+nav+strip;
- h+=`<div class="sec">Без дня</div>`+(nod.length?`<div class="card">${nod.map(planRow).join('')}</div>`:`<div class="empty">Порожньо. Перетягніть сюди страву з Меню.</div>`);
  const ds=planDays().filter(d=>!ui.sel||d>=ui.sel);
+ if(!nod.length&&!ds.length&&!ui.sel)return h+`<div class="empty">План порожній. Натисніть «План» біля страви в Меню або перетягніть її сюди.</div>`;
+ if(nod.length)h+=`<div class="sec">Без дня</div><div class="card">${nod.map(planRow).join('')}</div>`;
  h+=`<div class="sec">За днями</div>`;
  if(!ds.length)h+=`<div class="empty">${ui.sel?'З цього дня нічого не заплановано.':'Нічого не заплановано на дні. Киньте страву на План і виберіть день.'}</div>`;
  ds.forEach(d=>{const ps=S.plan.filter(p=>p.day===d).sort((x,y)=>(x.cooked?1:0)-(y.cooked?1:0));const bs=S.cart.filter(c=>c.day===d&&!c.bought);
