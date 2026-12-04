@@ -78,6 +78,7 @@ h2{margin:0;font-size:20px;font-weight:800;line-height:1.2}
 .dc.on span{color:var(--on)}.dc.on i em{background:var(--on)}.dc.on i u{border-color:var(--on)}
 .dc.tdy{border-color:var(--g);border-width:2px}
 .daycard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.pic{display:grid;place-items:center;flex-shrink:0;color:var(--gd)}.pic svg{width:20px;height:20px}
 .dayh{padding:10px 16px;font-size:14px;font-weight:800;color:var(--gd);background:var(--gs)}
 .buy{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--soft);background:transparent;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:20px;color:var(--mut);font-size:15px}
@@ -183,6 +184,7 @@ label.f textarea{height:auto;min-height:120px;padding:12px;line-height:1.45}
 <script>
 {
 const I={
+pot:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h2M20 10h2M9 3.5c-.8.9.8 1.6 0 2.5M12 3.5c-.8.9.8 1.6 0 2.5M15 3.5c-.8.9.8 1.6 0 2.5"/>',
 menu:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
 plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12l2-8H6"/>',
@@ -209,7 +211,7 @@ const monday=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ym
 const WD=['Нд','Пн','Вт','Ср','Чт','Пт','Сб'];
 const WDL=['неділя','понеділок','вівторок','середа','четвер','пʼятниця','субота'];
 const MON=['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
-const dayLong=s=>{const d=pd(s);return (s===today()?'Сьогодні, ':s===addDays(today(),1)?'Завтра, ':WDL[d.getDay()]+', ')+d.getDate()+' '+MON[d.getMonth()]};
+const _dl=s=>{const d=pd(s);return (s===today()?'Сьогодні, ':s===addDays(today(),1)?'Завтра, ':WDL[d.getDay()]+', ')+d.getDate()+' '+MON[d.getMonth()]};const dayLong=s=>{const t=_dl(s);return t[0].toUpperCase()+t.slice(1)};
 const dayShort=s=>{const d=pd(s);return WD[d.getDay()]+' '+d.getDate()};
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)&&n>0?n:null};
 const fN=n=>String(Math.round(n*100)/100).replace('.',',');
@@ -302,7 +304,7 @@ function vMenu(){
 function planDays(){const s=new Set();S.plan.forEach(p=>p.day&&s.add(p.day));S.cart.forEach(c=>c.day&&s.add(c.day));return [...s].sort()}
 function planRow(p){const sub=p.type==='dish'?'страва':(qty(p)||'продукт');
  if(ui.mode==='planSel')return `<label class="rin" style="cursor:pointer"><input type="checkbox" class="chk" data-pick="plan:${p.id}"${ui.picked.has('plan:'+p.id)?' checked':''}><div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div></label>`;
- return row('plan:'+p.id,`<div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div>${grip}`)}
+ return row('plan:'+p.id,`<span class="pic">${ic('pot')}</span><div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div>${grip}`)}
 function vPlan(){const days=[...Array(7)].map((_,i)=>addDays(ui.week,i));const a=pd(days[0]),b=pd(days[6]);
  const rng=a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+MON[b.getMonth()]:a.getDate()+' '+MON[a.getMonth()]+' – '+b.getDate()+' '+MON[b.getMonth()];
  const strip=`<div class="week">${days.map(d=>{const dt=pd(d);const hasP=S.plan.some(p=>p.day===d),hasB=S.cart.some(c=>c.day===d&&!c.bought);return `<button class="dc${ui.sel===d?' on':''}${d===today()&&ui.sel!==d?' tdy':''}" data-act="day" data-d="${d}" aria-label="${dayLong(d)}"><span>${WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i>${hasP?'<em></em>':''}${hasB?'<u></u>':''}</i></button>`}).join('')}</div>`;
