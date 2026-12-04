@@ -105,7 +105,7 @@ nav.tabs svg{width:24px;height:24px}
 .buy .nm{flex:1;min-width:0}
 #pockets{position:fixed;left:0;right:0;bottom:0;z-index:80;display:none;justify-content:center;pointer-events:none}
 body.drag #pockets{display:flex}
-.pk{pointer-events:auto;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12)}
+.pk{pointer-events:auto;width:100%;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12)}
 .pk div{height:84px;border:2px dashed var(--gsl);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--g);font-size:13px;font-weight:700;transition:transform .12s}
 .pk div svg{width:26px;height:26px}
 .pk div.hot{background:var(--g);border:2px solid var(--g);color:var(--on);transform:scale(1.06)}
@@ -420,7 +420,7 @@ function delKey(key){const [l,id]=key.split(':');const it=find(key);if(!it)retur
 /* ---------- drag & swipe ---------- */
 let P=null,noClick=false;
 const G=$('#ghost');
-function pockets(src,kind){return `<div class="pk">${['plan','cart','pantry','menu'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div>`}
+function pockets(src,kind){return `<div class="pk">${['plan','cart','pantry'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div>`}
 function startDrag(){if(!P)return;const s=getSrc(P.key);if(!s){P=null;return}P.mode='drag';P.kind=s.kind;P.r.classList.remove('open');
  G.textContent=s.name;$('#pockets').innerHTML=pockets(srcList(P.key),s.kind);document.body.classList.add('drag');$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
 function target(x,y){const el=document.elementFromPoint(Math.max(1,Math.min(innerWidth-1,x)),y);const t=el&&el.closest('[data-drop]');if(!t||t.classList.contains('off'))return null;return t}
