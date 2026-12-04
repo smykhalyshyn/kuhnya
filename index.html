@@ -226,7 +226,7 @@ const EMPTY=()=>({v:1,cats:[],dishes:[],plan:[],cart:[],pantry:[]});
 const LS='kuhnya-state-v1';
 let S=EMPTY(),rev='',dbRef=null,saveT=0;
 try{const r=localStorage.getItem(LS);if(r)S=Object.assign(EMPTY(),JSON.parse(r))}catch(e){}
-const ui={tab:'menu',cat:'all',q:'',week:monday(today()),sel:null,mode:null,picked:new Set(),pf:'all',serv:null,dtab:'p',v:null,cook:null};
+const ui={tab:'plan',cat:'all',q:'',week:monday(today()),sel:null,mode:null,picked:new Set(),pf:'all',serv:null,dtab:'p',v:null,cook:null};
 const undoS=[],redoS=[];
 /* ---------- account & cloud ---------- */
 const SB_URL='https://mkltdcurwprlmfdckcwk.supabase.co',SB_KEY='sb_publishable_Xhqx0iDdgbl44VijVNK4Kw_DsmQZ1R0';
@@ -345,7 +345,7 @@ function vPantry(){let ps=S.pantry.slice();if(ui.pf!=='all')ps=ps.filter(p=>p.ty
 function bottom(){
  if(ui.mode==='planSel'){const n=ui.picked.size;return `<div class="bar"><button class="btn red" data-act="planDel"${n?'':' disabled'}>${ic('trash').replace('<svg','<svg width="20" height="20"')}Видалити вибране (${n})</button><div class="two"><button class="btn ghost" data-act="exitSel">Скасувати</button><button class="btn redlink" data-act="planClear">Очистити весь план</button></div></div>`}
  if(ui.mode==='cartSel'){const n=ui.picked.size;const ds=[...Array(14)].map((_,i)=>addDays(today(),i));return `<div class="bar"><div class="chips" style="margin:0 -16px;padding-left:16px;padding-right:16px">${ds.map(d=>`<button class="chip${ui.cday===d?' on':''}" data-act="cday" data-d="${d}">${esc(d===today()?'Сьогодні':dayShort(d))}</button>`).join('')}<button class="chip${ui.cday===''?' on':''}" data-act="cday" data-d="">Без дня</button></div><div class="two"><button class="btn ghost" data-act="exitSel">Скасувати</button><button class="btn" data-act="cartPlan"${n&&ui.cday!==undefined?'':' disabled'}>Готово (${n})</button></div></div>`}
- return `<nav class="tabs">${[['menu','Меню'],['plan','План'],['cart','Кошик'],['pantry','Наявне']].map(([k,t])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-t="${k}"${ui.tab===k?' aria-current="page"':''}>${ic(k,ui.tab===k?2:1.8)}${t}</button>`).join('')}</nav>`}
+ return `<nav class="tabs">${[['plan','План'],['cart','Кошик'],['pantry','Наявне'],['menu','Меню']].map(([k,t])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-t="${k}"${ui.tab===k?' aria-current="page"':''}>${ic(k,ui.tab===k?2:1.8)}${t}</button>`).join('')}</nav>`}
 
 function render(){const v=$('#view');const st=v.scrollTop;
  v.innerHTML=ui.tab==='menu'?vMenu():ui.tab==='plan'?vPlan():ui.tab==='cart'?vCart():vPantry();
@@ -420,7 +420,7 @@ function delKey(key){const [l,id]=key.split(':');const it=find(key);if(!it)retur
 /* ---------- drag & swipe ---------- */
 let P=null,noClick=false;
 const G=$('#ghost');
-function pockets(src,kind){return `<div class="pk">${['menu','plan','cart','pantry'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div>`}
+function pockets(src,kind){return `<div class="pk">${['plan','cart','pantry','menu'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div>`}
 function startDrag(){if(!P)return;const s=getSrc(P.key);if(!s){P=null;return}P.mode='drag';P.kind=s.kind;P.r.classList.remove('open');
  G.textContent=s.name;$('#pockets').innerHTML=pockets(srcList(P.key),s.kind);document.body.classList.add('drag');$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
 function target(x,y){const el=document.elementFromPoint(Math.max(1,Math.min(innerWidth-1,x)),y);const t=el&&el.closest('[data-drop]');if(!t||t.classList.contains('off'))return null;return t}
