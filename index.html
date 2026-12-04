@@ -542,10 +542,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'undo':undo();break;
  case 'redo':redo();break;
  case 'del':closeSheet();delKey(ds.key);break;
- case 'voice':ui.v={phase:'input'};showSheet('voice');setTimeout(()=>{const t=$('#vtext');t&&t.focus()},250);break;
+ case 'voice':{ui.v={phase:'input'};showSheet('voice');const t=$('#vtext');if(t){try{t.focus({preventScroll:true})}catch(e){t.focus()}}break}
  case 'vrun':vRun();break;
  case 'vstop':if(vctl)vctl.abort();ui.v={phase:'input',text:ui.v&&ui.v.text};drawSheet();break;
- case 'vagain':ui.v={phase:'input',text:ui.v&&ui.v.text};drawSheet();break;
+ case 'vagain':{ui.v={phase:'input',text:ui.v&&ui.v.text};drawSheet();const t=$('#vtext');if(t){try{t.focus({preventScroll:true})}catch(e){t.focus()}}break}
  case 'vapply':vApply();break;
  case 'newdish':showSheet('edit','');break;
  case 'editdish':showSheet('edit',ds.id);break;
