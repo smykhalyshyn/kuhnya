@@ -37,6 +37,8 @@ h2{margin:0;font-size:20px;font-weight:800;line-height:1.2}
 .hact{display:flex;gap:8px;align-items:center;flex-shrink:0}
 .ib{width:46px;height:46px;border-radius:23px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;padding:0}
 .ib svg{width:22px;height:22px}
+.tb.tr{color:var(--red)}
+.hd>div:first-child{min-width:0}
 .tb{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--g);font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
 .sec{margin:20px 0 8px;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;gap:8px}
 .sec.g{color:var(--gd)}
@@ -317,7 +319,7 @@ function vPlan(){const days=[...Array(7)].map((_,i)=>addDays(ui.week,i));const a
  const rng=a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+MON[b.getMonth()]:a.getDate()+' '+MON[a.getMonth()]+' – '+b.getDate()+' '+MON[b.getMonth()];
  const strip=`<div class="week">${days.map(d=>{const dt=pd(d);const hasP=S.plan.some(p=>p.day===d),hasB=S.cart.some(c=>c.day===d&&!c.bought);return `<button class="dc${ui.sel===d?' on':''}${d===today()&&ui.sel!==d?' tdy':''}" data-act="day" data-d="${d}" aria-label="${dayLong(d)}"><span>${WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i>${hasP?'<em></em>':''}${hasB?'<u></u>':''}</i></button>`}).join('')}</div>`;
  const sel=ui.mode==='planSel';
- const acts=sel||!planKeys().length?'':`<button class="tb" data-act="planSel">${ic('trash').replace('<svg','<svg width="18" height="18"')}Вибрати й видалити</button>`;
+ const acts=sel||!planKeys().length?'':`<button class="tb tr" data-act="planSel">${ic('trash').replace('<svg','<svg width="18" height="18"')}Вибрати</button>`;
  const nav=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="ib" data-act="wk" data-n="-1" aria-label="Попередній тиждень">${ic('left')}</button><b style="font-size:15px">${esc(rng)}</b><button class="ib" data-act="wk" data-n="1" aria-label="Наступний тиждень">${ic('right')}</button></div>`;
  const nod=S.plan.filter(p=>!p.day);
  let h=sel?head('Видалити з плану','Позначте, що прибрати')+nav+strip:head('План',ui.sel?'Від '+dayLong(ui.sel).toLowerCase()+' і далі':'Що готувати й купувати',acts)+nav+strip;
@@ -345,7 +347,7 @@ function vCart(){const del=ui.mode==='cartDel',sel=ui.mode==='cartSel'||del;cons
  return h}
 
 function vPantry(){let ps=S.pantry.slice();if(ui.pf!=='all')ps=ps.filter(p=>p.type===ui.pf);
- let h=head('Наявне','Що вже є вдома · '+plural(S.pantry.length,'запис','записи','записів'),ui.mode==='pantSel'||!S.pantry.length?'':`<button class="tb" data-act="pantSel">${ic('trash').replace('<svg','<svg width="18" height="18"')}Вибрати й видалити</button>`)+`<form id="pantadd" class="field">${ic('plus').replace('<svg','<svg width="20" height="20"')}<input id="pantin" placeholder="Додати: картопля 1 кг" aria-label="Додати в наявне" enterkeyhint="done"></form>`;
+ let h=head('Наявне','Що вже є вдома · '+plural(S.pantry.length,'запис','записи','записів'),ui.mode==='pantSel'||!S.pantry.length?'':`<button class="tb tr" data-act="pantSel">${ic('trash').replace('<svg','<svg width="18" height="18"')}Вибрати</button>`)+`<form id="pantadd" class="field">${ic('plus').replace('<svg','<svg width="20" height="20"')}<input id="pantin" placeholder="Додати: картопля 1 кг" aria-label="Додати в наявне" enterkeyhint="done"></form>`;
  h+=`<div class="chips">${[['all','Усе'],['product','Продукти'],['dish','Страви']].map(([k,t])=>`<button class="chip${ui.pf===k?' on':''}" data-act="pf" data-f="${k}">${t}</button>`).join('')}</div>`;
  if(!ps.length)return h+`<div class="empty">${S.pantry.length?'Тут нічого немає.':'Поки порожньо. Додайте продукт або перетягніть сюди куплене з Кошика.'}</div>`;
  if(ui.mode==='pantSel')return h+`<div class="card">${ps.map((p,i)=>`<label class="rin" style="cursor:pointer;${i?'border-top:1px solid var(--soft)':''}"><input type="checkbox" class="chk" data-pick="pantry:${p.id}"${ui.picked.has('pantry:'+p.id)?' checked':''}><div class="nm"><b>${esc(p.name)}${p.type==='dish'?'<span class="badge">страва</span>':''}</b></div><span class="q">${esc(qty(p))}</span></label>`).join('')}</div>`;
