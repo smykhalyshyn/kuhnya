@@ -103,6 +103,13 @@ nav.tabs svg{width:24px;height:24px}
 .fab[hidden]{display:none}
 .buy svg{width:20px;height:20px;flex-shrink:0;color:var(--gd)}
 .buy .nm{flex:1;min-width:0}
+.pkw{pointer-events:auto;width:100%;max-width:560px;display:flex;flex-direction:column}
+.pkc{background:var(--card);border-top:1px solid var(--line);padding:12px 16px 0}
+.pkc p{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.pkc>div{display:flex;flex-wrap:wrap;gap:8px}
+.pc{padding:10px 14px;border-radius:20px;border:2px dashed var(--gsl);color:var(--g);font-size:14px;font-weight:700;transition:transform .12s}
+.pc.hot{background:var(--g);border:2px solid var(--g);color:var(--on);transform:scale(1.06)}
+.pkw .pk{border-top:0}
 #pockets{position:fixed;left:0;right:0;bottom:0;z-index:80;display:none;justify-content:center;pointer-events:none}
 body.drag #pockets{display:flex}
 .pk{pointer-events:auto;width:100%;max-width:560px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12)}
@@ -380,6 +387,8 @@ SHEETS.edit=id=>{const d=id?S.dishes.find(x=>x.id===id):{name:'',cat:ui.cat!=='a
 SHEETS.item=key=>{const it=find(key);if(!it)return null;const L={cart:'Кошик',pantry:'Наявне',plan:'План'}[key.split(':')[0]];
  return `<h2>${esc(it.name)}</h2><p class="sub">${L}</p><div style="height:14px"></div><label class="f">Назва<input id="i_name" value="${esc(it.name)}"></label><div class="ihead" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>Вага, г</span><span>Штук</span><span>Обʼєм, мл</span></div><div class="irow" style="grid-template-columns:repeat(3,minmax(0,1fr))"><input id="i_g" inputmode="decimal" value="${esc(it.g||'')}" aria-label="Вага, г"><input id="i_pcs" inputmode="decimal" value="${esc(it.pcs||'')}" aria-label="Штук"><input id="i_ml" inputmode="decimal" value="${esc(it.ml||'')}" aria-label="Обʼєм, мл"></div><div class="two" style="margin-top:14px"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="saveitem" data-key="${key}">Зберегти</button></div><button class="btn redlink wide" data-act="del" data-key="${key}">Видалити</button>`};
 SHEETS.day=a=>`<h2>${esc(a.title)}</h2><div class="days">${[...Array(14)].map((_,i)=>{const d=addDays(today(),i),dt=pd(d);return `<button class="dc" data-act="pickday" data-d="${d}" aria-label="${dayLong(d)}"><span>${i===0?'Сьог.':WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i></i></button>`}).join('')}</div><button class="btn soft wide" data-act="pickday" data-d="">Без дня</button><button class="btn link wide" data-act="close">Скасувати</button>`;
+SHEETS.catpick=id=>{const d=S.dishes.find(x=>x.id===id);if(!d)return null;const b=(c,t)=>`<button class="btn ${(d.cat||'')===c?'':'soft '}wide" style="margin-bottom:8px" data-act="setcat" data-c="${esc(c)}">${esc(t)}</button>`;
+ return `<h2>До якої категорії «${esc(d.name)}»?</h2><div style="height:14px"></div>${S.cats.map(c=>b(c,c)).join('')}${b('','Без категорії')}<div class="irow" style="grid-template-columns:minmax(0,1fr) auto;margin-top:6px"><input id="cp_new" placeholder="Нова категорія" aria-label="Нова категорія"><button type="button" class="mini" style="height:44px" data-act="setcatnew">Додати</button></div><button class="btn link wide" data-act="close">Скасувати</button>`};
 SHEETS.cats=()=>`<h2>Категорії</h2><p class="sub">Змініть назву або видаліть. Страви з видаленої категорії перейдуть у «Без категорії».</p><div id="c_list" style="margin-top:14px">${S.cats.map(c=>`<div class="irow" style="grid-template-columns:minmax(0,1fr) 40px"><input data-old="${esc(c)}" value="${esc(c)}" aria-label="Категорія"><button type="button" data-act="rmrow" aria-label="Видалити категорію">${ic('trash').replace('<svg','<svg width="18" height="18"')}</button></div>`).join('')}</div><label class="f" style="margin-top:8px">Нова категорія<input id="c_new" placeholder="Наприклад, Випічка"></label><div class="two"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="savecats">Зберегти</button></div>`;
 SHEETS.more=()=>{const u=undoS[undoS.length-1],r=redoS[redoS.length-1];
  let h=`<button class="mi" data-act="undo"${u?'':' disabled'}>${ic('undo')}<span><b>Скасувати</b><small>${u?esc(u[0]):'Немає дій'}</small></span></button><button class="mi" data-act="redo"${r?'':' disabled'}>${ic('redo')}<span><b>Повторити</b><small>${r?esc(r[0]):'Немає дій'}</small></span></button><div style="height:1px;background:var(--line);margin:6px 8px"></div>`;
@@ -411,6 +420,7 @@ let dayCb=null;
 function addPlan(s,day){act('«'+s.name+'» → План'+(day?', '+dayShort(day):''),()=>S.plan.push({id:uid(),type:s.kind,name:s.name,day,items:(s.items||[]).map(cp),g:s.g||null,pcs:s.pcs||null,ml:s.ml||null}))}
 function dropTo(t,key){const s=getSrc(key);if(!s)return;
  if(t.startsWith('cat:')){if(!s.dishId)return;const c=t.slice(4);act('«'+s.name+'» → '+(c||'Без категорії'),()=>{S.dishes.find(x=>x.id===s.dishId).cat=c});return}
+ if(t==='catpick'){if(!s.dishId)return;showSheet('catpick',s.dishId);return}
  if(t==='menu'){if(s.kind!=='dish'){toast('У Меню можна покласти лише страву');return}if(S.dishes.some(d=>same(d.name,s.name))){toast('«'+s.name+'» уже є в Меню');return}act('«'+s.name+'» → Меню',()=>S.dishes.push({id:uid(),name:s.name,cat:'',servings:null,items:(s.items||[]).map(cp),steps:[]}));return}
  if(t==='plan'){pickDay('На який день приготувати «'+s.name+'»?',day=>addPlan(s,day));return}
  if(t==='cart'){if(s.kind==='dish'){if(!(s.items||[]).length){toast('У страви «'+s.name+'» ще немає продуктів');return}act('Продукти «'+s.name+'» → Кошик',()=>s.items.forEach(i=>S.cart.push(Object.assign(cp(i),{id:uid(),from:s.name,day:null,bought:false}))))}else act('«'+s.name+'» → Кошик',()=>S.cart.push(Object.assign(cp(s),{id:uid(),from:s.from||'',day:null,bought:false})));return}
@@ -420,9 +430,9 @@ function delKey(key){const [l,id]=key.split(':');const it=find(key);if(!it)retur
 /* ---------- drag & swipe ---------- */
 let P=null,noClick=false;
 const G=$('#ghost');
-function pockets(src,kind){return `<div class="pk">${['plan','cart','pantry'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div>`}
+function pockets(src,kind,isDish){const cats=isDish?`<div class="pkc"><p>У категорію</p><div>${S.cats.map(c=>`<span class="pc" data-drop="cat:${esc(c)}">${esc(c)}</span>`).join('')}<span class="pc" data-drop="cat:">Без категорії</span></div></div>`:'';return `<div class="pkw">${cats}<div class="pk">${['plan','cart','pantry'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div></div>`}
 function startDrag(){if(!P)return;const s=getSrc(P.key);if(!s){P=null;return}P.mode='drag';P.kind=s.kind;P.r.classList.remove('open');
- G.textContent=s.name;$('#pockets').innerHTML=pockets(srcList(P.key),s.kind);document.body.classList.add('drag');$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
+ G.textContent=s.name;$('#pockets').innerHTML=pockets(srcList(P.key),s.kind,P.key.startsWith('dish:'));document.body.classList.add('drag');$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
 function target(x,y){const el=document.elementFromPoint(Math.max(1,Math.min(innerWidth-1,x)),y);const t=el&&el.closest('[data-drop]');if(!t||t.classList.contains('off'))return null;return t}
 function moveGhost(x,y){G.style.left=Math.max(120,Math.min(innerWidth-120,x))+'px';G.style.top=y+'px';const t=target(x,y);document.querySelectorAll('[data-drop].hot').forEach(e=>e!==t&&e.classList.remove('hot'));if(t)t.classList.add('hot')}
 function endDrag(x,y){const t=x==null?null:target(x,y);document.body.classList.remove('drag');document.querySelectorAll('[data-drop].hot').forEach(e=>e.classList.remove('hot'));const key=P.key;noClick=true;setTimeout(()=>noClick=false,60);if(t)dropTo(t.dataset.drop,key)}
@@ -541,6 +551,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'dishplan':{const s=getSrc('dish:'+ds.id);const d=S.dishes.find(x=>x.id===ds.id);const k=d.servings&&ui.serv?ui.serv/d.servings:1;s.items=d.items.map(i=>scale(i,k));pickDay('На який день приготувати «'+s.name+'»?',day=>addPlan(s,day));break}
  case 'dishcart':{const d=S.dishes.find(x=>x.id===ds.id);if(!d.items.length){toast('У страви ще немає продуктів');return}ui.dpick=new Set(d.items.map((_,i)=>i));drawSheet();$('#sheet')&&($('#sheet').scrollTop=0);break}
  case 'dpickall':{const d=SH&&S.dishes.find(x=>x.id===SH.arg);if(!d||!ui.dpick)return;ui.dpick=ui.dpick.size===d.items.length?new Set():new Set(d.items.map((_,i)=>i));drawSheet();break}
+ case 'setcat':case 'setcatnew':{const id=SH&&SH.arg;const d=id&&S.dishes.find(x=>x.id===id);if(!d)return;let c=ds.c||'';if(a==='setcatnew'){c=($('#cp_new')?$('#cp_new').value:'').trim();if(!c)return}
+  const ex=c?S.cats.find(x=>same(x,c)):'';closeSheet();if((d.cat||'')===(ex||c)){toast('«'+d.name+'» уже в «'+(c||'Без категорії')+'»');return}
+  act('«'+d.name+'» → '+(c?(ex||c):'Без категорії'),()=>{if(c&&!ex)S.cats.push(c);S.dishes.find(x=>x.id===id).cat=ex||c});break}
  case 'dpickx':ui.dpick=null;drawSheet();break;
  case 'dpickgo':{const d=S.dishes.find(x=>x.id===ds.id);if(!d||!ui.dpick||!ui.dpick.size)return;const k=d.servings&&ui.serv?ui.serv/d.servings:1;const pick=d.items.filter((_,i)=>ui.dpick.has(i));ui.dpick=null;drawSheet();act((pick.length===d.items.length?'Продукти «'+d.name+'»':plural(pick.length,'продукт','продукти','продуктів')+' з «'+d.name+'»')+' → Кошик',()=>pick.forEach(i=>S.cart.push(Object.assign(scale(i,k),{id:uid(),from:d.name,day:null,bought:false}))));break}
  case 'pickday':{const cb=dayCb;dayCb=null;closeSheet();cb&&cb(ds.d||null);break}
