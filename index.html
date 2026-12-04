@@ -612,7 +612,11 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pending)pushCloud();return}const n=S.cart.length;cleanup();if(S.cart.length!==n){persist();render()}pullCloud(false)});
+const BUILD='2026-12-05a';
+async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
+ if(SH&&!SH.live)return;if(pending){try{await pushCloud()}catch(e){}}location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}catch(e){}}
+setTimeout(checkUpdate,1500);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pending)pushCloud();return}checkUpdate();const n=S.cart.length;cleanup();if(S.cart.length!==n){persist();render()}pullCloud(false)});
 window.addEventListener('online',()=>{if(pending)pushCloud()});
 
 render();
