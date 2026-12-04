@@ -159,6 +159,7 @@ label.f textarea{height:auto;min-height:120px;padding:12px;line-height:1.45}
 #toast.on{display:flex}
 #toast span{flex:1}
 #toast button{height:40px;padding:0 12px;border:0;background:transparent;color:#9FD3B5;font-weight:800}
+#toast #tbtn2{background:#2E6A4C;color:#fff;border-radius:20px;padding:0 14px;margin-right:2px;white-space:nowrap}
 #cook{position:fixed;inset:0;z-index:85;background:var(--bg);display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 20px) 24px calc(24px + env(safe-area-inset-bottom,0px))}
 #cook.on{display:flex}
 #cook .big{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px}
@@ -185,7 +186,7 @@ label.f textarea{height:auto;min-height:120px;padding:12px;line-height:1.45}
 <div id="ghost"></div>
 <div id="scrim" data-act="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
-<div id="toast" role="status"><span id="tmsg"></span><button id="tbtn" data-act="undo" hidden>Скасувати</button></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tbtn2" data-act="toPantry" hidden>У наявне</button><button id="tbtn" data-act="undo" hidden>Скасувати</button></div>
 <div id="cook" role="dialog" aria-modal="true"></div>
 <div id="auth" role="dialog" aria-modal="true" aria-labelledby="auth_t"></div>
 
@@ -292,7 +293,9 @@ function act(label,fn){undoS.push([label,JSON.stringify(S)]);if(undoS.length>60)
 function undo(){const u=undoS.pop();if(!u)return;redoS.push([u[0],JSON.stringify(S)]);S=JSON.parse(u[1]);persist();closeSheet();render();toast('Скасовано: '+u[0])}
 function redo(){const r=redoS.pop();if(!r)return;undoS.push([r[0],JSON.stringify(S)]);S=JSON.parse(r[1]);persist();closeSheet();render();toast('Повторено: '+r[0])}
 let tT=0;
-function toast(msg,canUndo){$('#tmsg').textContent=msg;$('#tbtn').hidden=!canUndo;$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
+let offer=null;
+function offerPantry(o){offer=o;$('#tbtn2').hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$('#toast').classList.remove('on');offer=null},8000)}
+function toast(msg,canUndo){offer=null;$('#tbtn2').hidden=true;$('#tmsg').textContent=msg;$('#tbtn').hidden=!canUndo;$('#toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('on'),4500)}
 
 /* ---------- views ---------- */
 const head=(t,sub,acts='')=>`<header class="hd"><div><h1>${esc(t)}</h1>${sub?`<p class="sub">${esc(sub)}</p>`:''}</div><div class="hact">${acts}<button class="ib" data-act="more" aria-label="Ще дії: скасувати, повторити">${ic('dots')}</button></div></header>`;
@@ -577,6 +580,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'cartDelGo':{const ids=[...ui.picked].filter(k=>k.startsWith('cart:')).map(k=>k.slice(5));ui.mode=null;ui.picked.clear();if(!ids.length){render();return}act('Видалено з кошика: '+ids.length,()=>{S.cart=S.cart.filter(c=>!ids.includes(c.id))});break}
  case 'cartSel':closeSheet();ui.tab='cart';ui.mode='cartSel';ui.picked.clear();ui.cday=undefined;render();break;
  case 'exitSel':ui.mode=null;ui.picked.clear();render();break;
+ case 'toPantry':{const o=offer;if(!o)return;offer=null;act('«'+o.name+'» → Наявне',()=>S.pantry.push(Object.assign({},o,{id:uid()})));break}
  case 'pantSel':closeSheet();ui.tab='pantry';ui.mode='pantSel';ui.picked.clear();render();break;
  case 'pantAll':{const vis=S.pantry.filter(p=>ui.pf==='all'||p.type===ui.pf).map(p=>'pantry:'+p.id);const all=vis.every(k=>ui.picked.has(k));vis.forEach(k=>all?ui.picked.delete(k):ui.picked.add(k));render();break}
  case 'pantDel':{const ids=[...ui.picked].filter(k=>k.startsWith('pantry:')).map(k=>k.slice(7));ui.mode=null;ui.picked.clear();if(!ids.length){render();return}act('Видалено з наявного: '+ids.length,()=>{S.pantry=S.pantry.filter(p=>!ids.includes(p.id))});break}
@@ -593,10 +597,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'clearBought':closeSheet();act('Прибрано куплене',()=>{S.cart=S.cart.filter(c=>!c.bought)});break;
  }});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.cook){const p=S.plan.find(x=>x.id===t.dataset.cook);if(!p)return;const on=t.checked;act(on?'Приготовано «'+p.name+'»':'Знову в плані «'+p.name+'»',()=>{S.plan.find(x=>x.id===p.id).cooked=on});return}
+ if(t.dataset.cook){const p=S.plan.find(x=>x.id===t.dataset.cook);if(!p)return;const on=t.checked;act(on?'Приготовано «'+p.name+'»':'Знову в плані «'+p.name+'»',()=>{S.plan.find(x=>x.id===p.id).cooked=on});if(on)offerPantry(Object.assign(cp(p),{type:p.type==='dish'?'dish':'product'}));return}
  if(t.dataset.dpick!==undefined&&ui.dpick){const i=Number(t.dataset.dpick);t.checked?ui.dpick.add(i):ui.dpick.delete(i);drawSheet();return}
  if(t.id==='s_import'&&t.files&&t.files[0]){t.files[0].text().then(tx=>{const o=JSON.parse(tx);if(!o||!Array.isArray(o.dishes))throw 0;closeSheet();act('Дані відновлено з копії',()=>{S=Object.assign(EMPTY(),o)})}).catch(()=>toast('Це не схоже на копію Кухні'));return}
- if(t.dataset.buy){const id=t.dataset.buy;const c=find('cart:'+id);if(!c)return;act(t.checked?'Куплено «'+c.name+'»':'Знову в списку «'+c.name+'»',()=>{c.bought=t.checked;c.boughtOn=t.checked?today():null})}
+ if(t.dataset.buy){const id=t.dataset.buy;const c=find('cart:'+id);if(!c)return;act(t.checked?'Куплено «'+c.name+'»':'Знову в списку «'+c.name+'»',()=>{c.bought=t.checked;c.boughtOn=t.checked?today():null});if(t.checked)offerPantry(Object.assign(cp(c),{type:'product'}))}
  if(t.dataset.pick){t.checked?ui.picked.add(t.dataset.pick):ui.picked.delete(t.dataset.pick);$('#bottom').innerHTML=bottom()}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){ui.q=e.target.value;$('#mlist').innerHTML=mList()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
