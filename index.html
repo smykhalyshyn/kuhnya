@@ -64,7 +64,7 @@ h2{margin:0;font-size:20px;font-weight:800;line-height:1.2}
 .q{font-size:15px;font-weight:700;white-space:nowrap}
 .grip{color:var(--mut);opacity:.6;flex-shrink:0}
 .badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:8px;background:var(--gs);color:var(--gd);font-size:12px;font-weight:700;vertical-align:2px}
-.done b{text-decoration:line-through;color:var(--mut)}
+.done b{text-decoration:line-through;color:var(--mut)}.done .pic{opacity:.45}
 .chk{width:24px;height:24px;margin:0;accent-color:var(--g);flex-shrink:0}
 .mini.qp{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}.mini.qp svg{width:16px;height:16px}
 .mini{height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--gsl);background:var(--gs);color:var(--gd);font-size:13px;font-weight:700;white-space:nowrap}
@@ -312,24 +312,24 @@ function vMenu(){
 
 function planDays(){const s=new Set();S.plan.forEach(p=>p.day&&s.add(p.day));S.cart.forEach(c=>c.day&&s.add(c.day));return [...s].sort()}
 function planKeys(){const ok=d=>!ui.sel||d>=ui.sel;return S.plan.filter(p=>!p.day||ok(p.day)).map(p=>'plan:'+p.id).concat([...new Set(S.cart.filter(c=>c.day&&!c.bought&&ok(c.day)).map(c=>c.day))].map(d=>'buy:'+d))}
-function planRow(p){const sub=p.type==='dish'?'страва':(qty(p)||'продукт');
+function planRow(p){const sub=(p.type==='dish'?'страва':(qty(p)||'продукт'))+(p.cooked?' · приготовано':'');
  if(ui.mode==='planSel')return `<label class="rin" style="cursor:pointer"><input type="checkbox" class="chk" data-pick="plan:${p.id}"${ui.picked.has('plan:'+p.id)?' checked':''}><div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div></label>`;
- return row('plan:'+p.id,`<span class="pic">${ic('pot')}</span><div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div>${grip}`)}
+ return row('plan:'+p.id,`<input type="checkbox" class="chk" data-cook="${p.id}"${p.cooked?' checked':''} aria-label="Приготовано: ${esc(p.name)}"><span class="pic">${ic('pot')}</span><div class="nm"><b>${esc(p.name)}</b><small>${esc(sub)}</small></div>${grip}`,{cls:p.cooked?'done':''})}
 function vPlan(){const days=[...Array(7)].map((_,i)=>addDays(ui.week,i));const a=pd(days[0]),b=pd(days[6]);
  const rng=a.getMonth()===b.getMonth()?a.getDate()+'–'+b.getDate()+' '+MON[b.getMonth()]:a.getDate()+' '+MON[a.getMonth()]+' – '+b.getDate()+' '+MON[b.getMonth()];
  const strip=`<div class="week">${days.map(d=>{const dt=pd(d);const hasP=S.plan.some(p=>p.day===d),hasB=S.cart.some(c=>c.day===d&&!c.bought);return `<button class="dc${ui.sel===d?' on':''}${d===today()&&ui.sel!==d?' tdy':''}" data-act="day" data-d="${d}" aria-label="${dayLong(d)}"><span>${WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i>${hasP?'<em></em>':''}${hasB?'<u></u>':''}</i></button>`}).join('')}</div>`;
  const sel=ui.mode==='planSel';
  const acts='';
  const nav=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><button class="ib" data-act="wk" data-n="-1" aria-label="Попередній тиждень">${ic('left')}</button><b style="font-size:15px">${esc(rng)}</b><button class="ib" data-act="wk" data-n="1" aria-label="Наступний тиждень">${ic('right')}</button></div>`;
- const nod=S.plan.filter(p=>!p.day);
+ const nod=S.plan.filter(p=>!p.day).sort((x,y)=>(x.cooked?1:0)-(y.cooked?1:0));
  let h=sel?head('Видалити з плану','Позначте, що прибрати')+nav+strip:head('План',ui.sel?'Від '+dayLong(ui.sel).toLowerCase()+' і далі':'Що готувати й купувати',acts)+nav+strip;
  h+=`<div class="sec">Без дня</div>`+(nod.length?`<div class="card">${nod.map(planRow).join('')}</div>`:`<div class="empty">Порожньо. Перетягніть сюди страву з Меню.</div>`);
  const ds=planDays().filter(d=>!ui.sel||d>=ui.sel);
  h+=`<div class="sec">За днями</div>`;
  if(!ds.length)h+=`<div class="empty">${ui.sel?'З цього дня нічого не заплановано.':'Нічого не заплановано на дні. Киньте страву на План і виберіть день.'}</div>`;
- ds.forEach(d=>{const ps=S.plan.filter(p=>p.day===d);const bs=S.cart.filter(c=>c.day===d&&!c.bought);
+ ds.forEach(d=>{const ps=S.plan.filter(p=>p.day===d).sort((x,y)=>(x.cooked?1:0)-(y.cooked?1:0));const bs=S.cart.filter(c=>c.day===d&&!c.bought);
   h+=`<div class="daycard"><div class="dayh">${esc(dayLong(d))}</div>${ps.map(p=>`<div style="border-top:1px solid var(--soft)">${planRow(p)}</div>`).join('')}${bs.length?(sel?`<label class="rin" style="border-top:1px solid var(--soft);cursor:pointer"><input type="checkbox" class="chk" data-pick="buy:${d}"${ui.picked.has('buy:'+d)?' checked':''}><div class="nm"><b>Купити ${prods(bs.length)}</b><small>${esc(bs.map(x=>x.name.toLowerCase()).join(', '))}</small></div></label>`:`<button class="buy" data-act="tab" data-t="cart">${ic('cart')}<span class="nm"><b>Купити ${prods(bs.length)}</b><small>${esc(bs.map(x=>x.name.toLowerCase()).join(', '))}</small></span>${ic('right')}</button>`):''}</div>`});
- if(!sel)h+=`<p class="hint">Проведіть уліво, щоб видалити. Торкніться дня, щоб бачити записи з нього й далі.</p>`;
+ if(!sel)h+=`<p class="hint">Позначте галочкою приготоване. Проведіть уліво, щоб видалити. Торкніться дня, щоб бачити записи з нього й далі.</p>`;
  return h}
 
 function cartRow(c){const sub=c.bought?'куплено · зникне завтра вранці':c.from?'з «'+c.from+'»':'';
@@ -593,6 +593,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'clearBought':closeSheet();act('Прибрано куплене',()=>{S.cart=S.cart.filter(c=>!c.bought)});break;
  }});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.cook){const p=S.plan.find(x=>x.id===t.dataset.cook);if(!p)return;const on=t.checked;act(on?'Приготовано «'+p.name+'»':'Знову в плані «'+p.name+'»',()=>{S.plan.find(x=>x.id===p.id).cooked=on});return}
  if(t.dataset.dpick!==undefined&&ui.dpick){const i=Number(t.dataset.dpick);t.checked?ui.dpick.add(i):ui.dpick.delete(i);drawSheet();return}
  if(t.id==='s_import'&&t.files&&t.files[0]){t.files[0].text().then(tx=>{const o=JSON.parse(tx);if(!o||!Array.isArray(o.dishes))throw 0;closeSheet();act('Дані відновлено з копії',()=>{S=Object.assign(EMPTY(),o)})}).catch(()=>toast('Це не схоже на копію Кухні'));return}
  if(t.dataset.buy){const id=t.dataset.buy;const c=find('cart:'+id);if(!c)return;act(t.checked?'Куплено «'+c.name+'»':'Знову в списку «'+c.name+'»',()=>{c.bought=t.checked;c.boughtOn=t.checked?today():null})}
