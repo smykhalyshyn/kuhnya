@@ -232,21 +232,15 @@ async function pushCloud(){if(!sb||!user)return;const now=new Date().toISOString
 async function pullCloud(first){if(!sb||!user||pending)return;const {data,error}=await sb.from('kitchen_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)return;
  if(!data){if(first&&(S.dishes.length||S.plan.length||S.cart.length||S.pantry.length))persist();return}
  if(data.updated_at===lastSync)return;lastSync=data.updated_at;S=Object.assign(EMPTY(),data.data||{});cleanup();try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}if(!(SH&&!SH.live))render()}
-function authView(mode,msg,cls){const keepEm=$('#a_email')?$('#a_email').value:'';setTimeout(()=>{const i=$('#a_email');if(i&&keepEm&&!i.value)i.value=keepEm},0);const el=$('#auth');const t={in:'Вхід',up:'Новий акаунт',reset:'Відновити пароль',newpw:'Новий пароль'}[mode];
- el.innerHTML=`<form class="box" id="authform" data-mode="${mode}"><div class="logo">${ic('menu')}</div><h1 id="auth_t" style="font-size:28px">${t}</h1><p class="sub" style="margin:6px 0 20px">${mode==='up'?'Створіть акаунт, щоб меню, план і кошик зберігалися в хмарі й були доступні з будь-якого пристрою.':mode==='reset'?'Надішлемо лист із посиланням для нового пароля.':mode==='newpw'?'Введіть новий пароль для свого акаунта.':'Кухня — меню, план і покупки вашої родини.'}</p>${msg?`<p class="msg ${cls||''}">${esc(msg)}</p>`:''}
- ${mode!=='newpw'?`<label class="f">Email<input id="a_email" type="email" autocomplete="email" inputmode="email" required></label>`:''}
- ${mode!=='reset'?`<label class="f">Пароль<input id="a_pw" type="password" autocomplete="${mode==='in'?'current-password':'new-password'}" minlength="6" required></label>`:''}
- <button class="btn wide" type="submit">${mode==='in'?'Увійти':mode==='up'?'Створити акаунт':mode==='reset'?'Надіслати лист':'Зберегти пароль'}</button>
- <div class="stack" style="margin-top:10px">${mode==='in'?`<button type="button" class="btn link wide" data-auth="up">Немає акаунта? Створити</button><button type="button" class="btn link wide" data-auth="reset">Забули пароль?</button>`:mode==='newpw'?'':`<button type="button" class="btn link wide" data-auth="in">Вже є акаунт? Увійти</button>`}</div></form>`;
+const ALLOWED=['serhiy.mykhalyshyn@gmail.com','juliana.k55555@gmail.com'];
+function authView(mode,msg,cls){const keepEm=$('#a_email')?$('#a_email').value:'';setTimeout(()=>{const i=$('#a_email');if(i&&keepEm&&!i.value)i.value=keepEm},0);const el=$('#auth');
+ el.innerHTML=`<form class="box" id="authform"><div class="logo">${ic('menu')}</div><h1 id="auth_t" style="font-size:28px">Вхід</h1><p class="sub" style="margin:6px 0 20px">Кухня — меню, план і покупки вашої родини. Введіть свою пошту, і ми надішлемо посилання для входу.</p>${msg?`<p class="msg ${cls||''}">${esc(msg)}</p>`:''}<label class="f">Email<input id="a_email" type="email" autocomplete="email" inputmode="email" required></label><button class="btn wide" type="submit">Надіслати посилання</button><p class="hint" style="text-align:center">Відкрийте лист на цьому ж телефоні й натисніть «Log In». Лист може потрапити в спам.</p></form>`;
  el.classList.add('on')}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-auth]');if(b){e.stopPropagation();authView(b.dataset.auth)}},true);
-document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='authform')return;e.preventDefault();e.stopImmediatePropagation();const mode=f.dataset.mode;const em=$('#a_email')?$('#a_email').value.trim():'',pw=$('#a_pw')?$('#a_pw').value:'';const btn=f.querySelector('button[type=submit]');btn.disabled=true;
- try{let r;
-  if(mode==='in'){r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error)throw r.error}
-  else if(mode==='up'){r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});if(r.error)throw r.error;if(!r.data.session){authView('in','Ми надіслали лист на '+em+'. Відкрийте його й підтвердьте адресу, потім увійдіть.','ok');return}}
-  else if(mode==='reset'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});if(r.error)throw r.error;authView('in','Лист для відновлення пароля надіслано на '+em+'.','ok');return}
-  else if(mode==='newpw'){r=await sb.auth.updateUser({password:pw});if(r.error)throw r.error;$('#auth').classList.remove('on');toast('Пароль змінено');return}
- }catch(err){const m=String(err&&err.message||'');authView(mode,/Invalid login/i.test(m)?'Неправильний email або пароль.':/not confirmed/i.test(m)?'Спершу підтвердьте email: відкрийте лист від Кухні.':/already registered|already been registered/i.test(m)?'Такий email уже зареєстровано. Увійдіть.':/Signups not allowed|signup.*disabled/i.test(m)?'Реєстрацію нових акаунтів вимкнено.':/rate limit/i.test(m)?'Забагато спроб. Спробуйте за кілька хвилин.':/Password should be/i.test(m)?'Пароль має бути щонайменше 6 символів.':'Не вийшло: '+m,'err')}
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='authform')return;e.preventDefault();e.stopImmediatePropagation();const em=($('#a_email')?$('#a_email').value:'').trim().toLowerCase();const btn=f.querySelector('button[type=submit]');
+ if(!ALLOWED.includes(em)){authView('in','Цей email не має доступу до Кухні.','err');return}
+ btn.disabled=true;
+ try{const r=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});if(r.error)throw r.error;authView('in','Посилання надіслано на '+em+'. Відкрийте лист і натисніть «Log In».','ok')}
+ catch(err){const m=String(err&&err.message||'');authView('in',/rate limit|security purposes|seconds/i.test(m)?'Лист уже надсилали нещодавно. Перевірте пошту або спробуйте за хвилину.':/Database error|не має доступу/i.test(m)?'Цей email не має доступу до Кухні.':'Не вийшло: '+m,'err')}
  finally{btn.disabled=false}},true);
 function onUser(u){const was=user&&user.id;user=u;if(!u){$('#auth').classList.contains('on')||authView('in');return}
  $('#auth').classList.remove('on');if(was===u.id)return;
@@ -545,8 +539,8 @@ window.addEventListener('online',()=>{if(pending)pushCloud()});
 
 render();
 if(!sb){$('#auth').innerHTML='<div class="box"><h1>Кухня</h1><p class="sub">Не вдалося завантажити застосунок. Перевірте інтернет і оновіть сторінку.</p></div>';$('#auth').classList.add('on')}
-else{sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){user=session&&session.user;authView('newpw');return}setTimeout(()=>onUser(session?session.user:null),0)});
- sb.auth.getSession().then(({data})=>{if(!data.session)onUser(null)})}
+else{sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onUser(session?session.user:null),0)});
+ sb.auth.getSession().then(({data})=>{if(!data.session){onUser(null);const h=new URLSearchParams(location.hash.slice(1)+'&'+location.search.slice(1));if(h.get('error_description')){authView('in','Посилання не спрацювало або застаріло. Надішліть нове.','err');history.replaceState(null,'',location.pathname)}}})}
 setInterval(()=>{if(!document.hidden)pullCloud(false)},60000);
 }
 </script>
