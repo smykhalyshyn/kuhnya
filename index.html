@@ -98,6 +98,9 @@ nav.tabs svg{width:24px;height:24px}
 .bar{flex-shrink:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
 .fab{position:absolute;right:20px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:62px;height:62px;border-radius:31px;border:0;background:var(--g);color:var(--on);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:5}
 .fab svg{width:26px;height:26px}
+.fab[hidden]{display:none}
+.buy svg{width:20px;height:20px;flex-shrink:0;color:var(--gd)}
+.buy .nm{flex:1;min-width:0}
 #pockets{position:fixed;left:0;right:0;bottom:0;z-index:80;display:none;justify-content:center;pointer-events:none}
 body.drag #pockets{display:flex}
 .pk{pointer-events:auto;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.12)}
@@ -214,7 +217,7 @@ const scale=(it,k)=>({name:it.name,g:it.g?Math.round(it.g*k*10)/10:null,pcs:it.p
 const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return n+' '+(m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c)};
 const prods=n=>plural(n,'продукт','продукти','продуктів');
 const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
-function parseLine(t){const it={name:t.trim(),g:null,pcs:null,ml:null};const m=t.trim().match(/^(.*?)[\s,]+(\d+(?:[.,]\d+)?)\s*(кг|г|гр|шт|л|мл)\.?$/i);if(m){it.name=m[1].trim();const n=num(m[2]),u=m[3].toLowerCase();if(u==='кг')it.g=n*1000;else if(u==='г'||u==='гр')it.g=n;else if(u==='шт')it.pcs=n;else if(u==='л')it.ml=n*1000;else it.ml=n}return it}
+function parseLine(t){const it={name:t.trim(),g:null,pcs:null,ml:null};const m=t.trim().match(/^(.*?)[\s,]+(\d+(?:[.,]\d+)?)\s*(кг|г|гр|шт|л|мл)\.?$/i);if(m){it.name=m[1].trim();const n=num(m[2]),u=m[3].toLowerCase();if(u==='кг')it.g=n*1000;else if(u==='г'||u==='гр')it.g=n;else if(u==='шт')it.pcs=n;else if(u==='л')it.ml=n*1000;else it.ml=n}if(it.name)it.name=it.name[0].toUpperCase()+it.name.slice(1);return it}
 
 const EMPTY=()=>({v:1,cats:[],dishes:[],plan:[],cart:[],pantry:[]});
 const LS='kuhnya-state-v1';
@@ -225,13 +228,39 @@ const undoS=[],redoS=[];
 /* ---------- account & cloud ---------- */
 const SB_URL='https://mkltdcurwprlmfdckcwk.supabase.co',SB_KEY='sb_publishable_Xhqx0iDdgbl44VijVNK4Kw_DsmQZ1R0';
 const sb=window.supabase&&window.supabase.createClient?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let user=null,pending=false,lastSync='';
+let user=null,pending=false,ver=null,base=null,gen=0,pushing=false,again=false;
 const lsKey=()=>LS+(user?':'+user.id:'');
-function persist(){try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}if(sb&&user){pending=true;clearTimeout(saveT);saveT=setTimeout(pushCloud,600)}}
-async function pushCloud(){if(!sb||!user)return;const now=new Date().toISOString();const {error}=await sb.from('kitchen_state').upsert({user_id:user.id,data:JSON.parse(JSON.stringify(S)),updated_at:now});if(error){pending=true;toast('Не вдалося зберегти в хмарі. Збережу, щойно буде інтернет.');return}pending=false;lastSync=now}
-async function pullCloud(first){if(!sb||!user||pending)return;const {data,error}=await sb.from('kitchen_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)return;
- if(!data){if(first&&(S.dishes.length||S.plan.length||S.cart.length||S.pantry.length))persist();return}
- if(data.updated_at===lastSync)return;lastSync=data.updated_at;S=Object.assign(EMPTY(),data.data||{});cleanup();try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}if(!(SH&&!SH.live))render()}
+const metaKey=()=>'kuhnya-meta-v1:'+(user?user.id:'');
+function saveMeta(){try{localStorage.setItem(metaKey(),JSON.stringify({ver,base,pending}))}catch(e){}}
+function loadMeta(){try{const m=JSON.parse(localStorage.getItem(metaKey())||'null');if(m){ver=m.ver||null;base=m.base||null;pending=!!m.pending}else{ver=null;base=null;pending=false}}catch(e){ver=null;base=null;pending=false}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+/* three-way merge: start from the cloud copy, then replay what changed on this device since the last sync */
+function merge(b,l,r){b=b||{};const out=Object.assign(EMPTY(),r||{});
+ for(const k of ['dishes','plan','cart','pantry']){const B=new Map((b[k]||[]).map(x=>[x.id,JSON.stringify(x)]));const L=new Map((l[k]||[]).map(x=>[x.id,x]));
+  let R=(out[k]||[]).filter(x=>!(B.has(x.id)&&!L.has(x.id)));
+  for(const [id,x] of L){if(B.get(id)===JSON.stringify(x))continue;const i=R.findIndex(y=>y.id===id);if(i>=0)R[i]=x;else R.push(x)}
+  out[k]=R}
+ const bc=new Set(b.cats||[]),lc=new Set(l.cats||[]);let cats=(out.cats||[]).filter(c=>!(bc.has(c)&&!lc.has(c)));(l.cats||[]).forEach(c=>{if(!bc.has(c)&&!cats.includes(c))cats.push(c)});out.cats=cats;
+ return out}
+function persist(){gen++;try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}if(sb&&user){pending=true;saveMeta();clearTimeout(saveT);saveT=setTimeout(pushCloud,600)}}
+function applyRemote(row,mine){const remote=Object.assign(EMPTY(),row.data||{});S=mine?merge(base,S,remote):remote;ver=row.updated_at;base=clone(remote);cleanup();try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}saveMeta();if(!(SH&&!SH.live))render()}
+async function fetchRow(){const {data,error}=await sb.from('kitchen_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();if(error)throw error;return data}
+async function pushCloud(){if(!sb||!user)return;if(pushing){again=true;return}pushing=true;again=false;
+ try{for(let i=0;i<4;i++){const g=gen,snap=clone(S),now=new Date().toISOString();
+   const q=ver?await sb.from('kitchen_state').update({data:snap,updated_at:now}).eq('user_id',user.id).eq('updated_at',ver).select('updated_at')
+              :await sb.from('kitchen_state').insert({user_id:user.id,data:snap,updated_at:now}).select('updated_at');
+   if(q.error&&q.error.code!=='23505')throw q.error;
+   if(!q.error&&q.data&&q.data.length){ver=q.data[0].updated_at;base=snap;if(gen===g)pending=false;saveMeta();return}
+   /* someone else saved first: take their copy, keep our changes on top, try again */
+   const row=await fetchRow();if(!row){ver=null;continue}applyRemote(row,true)}
+  pending=true;saveMeta()}
+ catch(e){pending=true;saveMeta();toast('Не вдалося зберегти в хмарі. Збережу, щойно буде інтернет.')}
+ finally{pushing=false;if(again)setTimeout(pushCloud,50)}}
+async function pullCloud(first){if(!sb||!user||pushing)return;const g=gen;let row;try{row=await fetchRow()}catch(e){return}
+ if(pushing)return;
+ if(!row){ver=null;if(S.dishes.length||S.plan.length||S.cart.length||S.pantry.length)persist();return}
+ if(row.updated_at===ver){if(pending)pushCloud();return}
+ const mine=pending||gen!==g;applyRemote(row,mine);if(mine){pending=true;saveMeta();pushCloud()}}
 const ALLOWED=['serhiy.mykhalyshyn@gmail.com','juliana.k55555@gmail.com'];
 function authView(mode,msg,cls){const keepEm=$('#a_email')?$('#a_email').value:'';setTimeout(()=>{const i=$('#a_email');if(i&&keepEm&&!i.value)i.value=keepEm},0);const el=$('#auth');
  el.innerHTML=`<form class="box" id="authform"><div class="logo">${ic('menu')}</div><h1 id="auth_t" style="font-size:28px">Вхід</h1><p class="sub" style="margin:6px 0 20px">Кухня — меню, план і покупки вашої родини. Введіть свою пошту, і ми надішлемо посилання для входу.</p>${msg?`<p class="msg ${cls||''}">${esc(msg)}</p>`:''}<label class="f">Email<input id="a_email" type="email" autocomplete="email" inputmode="email" required></label><button class="btn wide" type="submit">Надіслати посилання</button><p class="hint" style="text-align:center">Відкрийте лист на цьому ж телефоні й натисніть «Log In». Лист може потрапити в спам.</p></form>`;
@@ -244,7 +273,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='authfor
  finally{btn.disabled=false}},true);
 function onUser(u){const was=user&&user.id;user=u;if(!u){$('#auth').classList.contains('on')||authView('in');return}
  $('#auth').classList.remove('on');if(was===u.id)return;
- try{const r=localStorage.getItem(lsKey())||localStorage.getItem(LS);S=r?Object.assign(EMPTY(),JSON.parse(r)):EMPTY()}catch(e){S=EMPTY()}
+ try{const r=localStorage.getItem(lsKey())||localStorage.getItem(LS);S=r?Object.assign(EMPTY(),JSON.parse(r)):EMPTY()}catch(e){S=EMPTY()}loadMeta();
  undoS.length=0;redoS.length=0;cleanup();render();pullCloud(true)}
 function cleanup(){const t=today();S.cart=S.cart.filter(c=>!(c.bought&&c.boughtOn&&c.boughtOn<t))}
 function act(label,fn){undoS.push([label,JSON.stringify(S)]);if(undoS.length>60)undoS.shift();redoS.length=0;fn();persist();render();if(label)toast(label,true)}
@@ -317,12 +346,12 @@ function bottom(){
 
 function render(){const v=$('#view');const st=v.scrollTop;
  v.innerHTML=ui.tab==='menu'?vMenu():ui.tab==='plan'?vPlan():ui.tab==='cart'?vCart():vPantry();
- v.scrollTop=st;$('#bottom').innerHTML=bottom();$('#fab').hidden=!!ui.mode;
+ v.scrollTop=st;$('#bottom').innerHTML=bottom();$('#fab').hidden=!!ui.mode;if(ui.mode)$('#toast').classList.remove('on');
  if(SH&&SH.live)drawSheet();if(ui.cook)drawCook()}
 
 /* ---------- sheets ---------- */
 let SH=null;
-function showSheet(type,arg,live){SH={type,arg,live:!!live};drawSheet()}
+function showSheet(type,arg,live){SH={type,arg,live:!!live};$('#toast').classList.remove('on');drawSheet()}
 function drawSheet(){if(!SH){document.body.classList.remove('sh');return}const h=SHEETS[SH.type](SH.arg);if(h==null){closeSheet();return}$('#sheet').innerHTML=h;document.body.classList.add('sh')}
 function closeSheet(){SH=null;document.body.classList.remove('sh');$('#sheet').innerHTML='';if(vctl){vctl.abort();vctl=null}}
 const SHEETS={};
@@ -521,7 +550,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'topantry':{const c=find('cart:'+ds.id);if(c)act('«'+c.name+'» → Наявне',()=>S.pantry.push(Object.assign(cp(c),{id:uid(),type:'product'})));break}
  case 'settings':showSheet('settings');break;
  case 'savesettings':{try{localStorage.setItem(MS,$('#s_model').value)}catch(x){}closeSheet();toast('Налаштування збережено');break}
- case 'logout':closeSheet();(async()=>{if(pending)await pushCloud();await sb.auth.signOut();S=EMPTY();user=null;render();authView('in','Ви вийшли з акаунта.','ok')})();break;
+ case 'logout':closeSheet();(async()=>{if(pending)await pushCloud();await sb.auth.signOut();ver=null;base=null;pending=false;S=EMPTY();user=null;render();authView('in','Ви вийшли з акаунта.','ok')})();break;
  case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='kuhnya-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);break}
  case 'clearBought':closeSheet();act('Прибрано куплене',()=>{S.cart=S.cart.filter(c=>!c.bought)});break;
  }});
