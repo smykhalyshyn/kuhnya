@@ -124,9 +124,10 @@ body.drag #pockets{display:flex}
 body.drag #ghost{display:block}
 body.drag main{opacity:.55}
 #scrim{position:fixed;inset:0;background:rgba(20,22,20,.45);z-index:50;display:none}
-#sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:90%;overflow-y:auto;z-index:60;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));display:none}
+#sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);margin:0 auto;max-width:560px;max-height:calc(90% - var(--kb,0px));overflow-y:auto;z-index:60;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 20px calc(24px + env(safe-area-inset-bottom,0px));display:none}
 #sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
 body.sh #scrim,body.sh #sheet{display:block}
+body.kb #sheet{padding-bottom:16px}
 .tabs2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:14px;margin:14px 0}
 .tabs2 button{height:40px;border:0;border-radius:10px;background:transparent;font-weight:700;color:var(--mut)}
 .tabs2 button.on{background:var(--card);color:var(--ink)}
@@ -612,7 +613,9 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-const BUILD='2026-12-05b';
+const BUILD='2026-12-05c';
+/* keep bottom sheet above the on-screen keyboard (iOS home-screen app doesn't resize the layout) */
+(function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',kb+'px');document.body.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()})();
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
  if(SH&&!SH.live)return;if(pending){try{await pushCloud()}catch(e){}}location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}catch(e){}}
 setTimeout(checkUpdate,1500);
