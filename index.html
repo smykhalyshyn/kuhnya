@@ -41,6 +41,18 @@ h2{margin:0;font-size:20px;font-weight:800;line-height:1.2}
 .hd>div:first-child{min-width:0}
 .tb{height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--g);font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
 .sec{margin:20px 0 8px;font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+.dhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 8px}.dhd .sec{margin:0}.dhb{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.gbtn{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--gsl);background:var(--card);color:var(--gd);font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap}.gbtn.on{background:var(--gs)}
+.gdots{width:34px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0}
+.shd{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:2px 6px 2px 16px;background:var(--gs);color:var(--gd);font-size:13px;font-weight:800}.shd i{font-style:normal;font-weight:600;color:var(--mut)}.shd.ns{background:var(--soft);color:var(--mut)}.shd button{width:36px;height:36px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;padding:0}
+.card.grp>*+*{border-top:1px solid var(--soft)}
+.addsec{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:44px;border:0;background:var(--card);color:var(--g);font-size:14px;font-weight:700}
+.shd.hot,.dhd.hot .sec{outline:2px solid var(--g);outline-offset:-2px}
+#ins{position:fixed;height:3px;border-radius:2px;background:var(--g);z-index:85;pointer-events:none;display:none}
+.pstrip{pointer-events:auto;display:none;width:100%;max-width:560px;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;align-items:center;justify-content:center;gap:10px;background:var(--card);border-top:1px solid var(--line);color:var(--mut);font-size:13px;font-weight:700}
+.pstrip svg{width:18px;height:18px}
+body.cdrag .pstrip{display:flex}body.cdrag .pkw{display:none}body.cdrag.pkopen .pstrip{display:none}body.cdrag.pkopen .pkw{display:flex}body.cdrag.pkopen #view{opacity:.45}
+#pockets{flex-direction:column;align-items:center}
 .sec.g{color:var(--gd)}.sec.g.late{color:#D9A21B}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -20px 14px;padding-left:20px;padding-right:20px;scrollbar-width:none}
 .chip{flex-shrink:0;height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700;white-space:nowrap}
@@ -187,6 +199,7 @@ label.f textarea{height:auto;min-height:120px;padding:12px;line-height:1.45}
 </div>
 <div id="pockets"></div>
 <div id="ghost"></div>
+<div id="ins"></div>
 <div id="scrim" data-act="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="tbtn2" data-act="toPantry" hidden>У наявне</button><button id="tbtn" data-act="undo" hidden>Скасувати</button></div>
@@ -197,6 +210,7 @@ label.f textarea{height:auto;min-height:120px;padding:12px;line-height:1.45}
 <script>
 {
 const I={
+layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',mv:'<path d="M5 12h14M13 6l6 6-6 6"/>',lst:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
 pot:'<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h2M20 10h2M9 3.5c-.8.9.8 1.6 0 2.5M12 3.5c-.8.9.8 1.6 0 2.5M15 3.5c-.8.9.8 1.6 0 2.5"/>',
 menu:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
 plan:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -235,7 +249,7 @@ const prods=n=>plural(n,'продукт','продукти','продуктів'
 const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
 function parseLine(t){const it={name:t.trim(),g:null,pcs:null,ml:null};const m=t.trim().match(/^(.*?)[\s,]+(\d+(?:[.,]\d+)?)\s*(кг|г|гр|шт|л|мл)\.?$/i);if(m){it.name=m[1].trim();const n=num(m[2]),u=m[3].toLowerCase();if(u==='кг')it.g=n*1000;else if(u==='г'||u==='гр')it.g=n;else if(u==='шт')it.pcs=n;else if(u==='л')it.ml=n*1000;else it.ml=n}if(it.name)it.name=it.name[0].toUpperCase()+it.name.slice(1);return it}
 
-const EMPTY=()=>({v:1,cats:[],dishes:[],plan:[],cart:[],pantry:[]});
+const EMPTY=()=>({v:1,cats:[],dishes:[],plan:[],cart:[],pantry:[],secs:{}});
 const LS='kuhnya-state-v1';
 let S=EMPTY(),rev='',dbRef=null,saveT=0;
 try{const r=localStorage.getItem(LS);if(r)S=Object.assign(EMPTY(),JSON.parse(r))}catch(e){}
@@ -257,6 +271,8 @@ function merge(b,l,r){b=b||{};const out=Object.assign(EMPTY(),r||{});
   for(const [id,x] of L){if(B.get(id)===JSON.stringify(x))continue;const i=R.findIndex(y=>y.id===id);if(i>=0)R[i]=x;else R.push(x)}
   out[k]=R}
  const bc=new Set(b.cats||[]),lc=new Set(l.cats||[]);let cats=(out.cats||[]).filter(c=>!(bc.has(c)&&!lc.has(c)));(l.cats||[]).forEach(c=>{if(!bc.has(c)&&!cats.includes(c))cats.push(c)});out.cats=cats;
+ const bs=b.secs||{},ls=l.secs||{},secs=Object.assign({},out.secs||{});new Set([...Object.keys(bs),...Object.keys(ls)]).forEach(k=>{if(JSON.stringify(bs[k])!==JSON.stringify(ls[k])){if(ls[k])secs[k]=ls[k];else delete secs[k]}});out.secs=secs;
+ const bo=(b.cart||[]).map(x=>x.id).join(),lo=(l.cart||[]).map(x=>x.id).join();if(bo!==lo){const pos=new Map((l.cart||[]).map((x,i)=>[x.id,i]));out.cart=out.cart.slice().sort((x,y)=>(pos.has(x.id)?pos.get(x.id):1e9)-(pos.has(y.id)?pos.get(y.id):1e9))}
  return out}
 function persist(){gen++;try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}if(sb&&user){pending=true;saveMeta();clearTimeout(saveT);saveT=setTimeout(pushCloud,600)}}
 function applyRemote(row,mine){const remote=Object.assign(EMPTY(),row.data||{});S=mine?merge(base,S,remote):remote;ver=row.updated_at;base=clone(remote);cleanup();try{localStorage.setItem(lsKey(),JSON.stringify(S))}catch(e){}saveMeta();if(!(SH&&!SH.live))render()}
@@ -291,7 +307,9 @@ function onUser(u){const was=user&&user.id;user=u;if(!u){$('#auth').classList.co
  $('#auth').classList.remove('on');if(was===u.id)return;
  try{const r=localStorage.getItem(lsKey())||localStorage.getItem(LS);S=r?Object.assign(EMPTY(),JSON.parse(r)):EMPTY()}catch(e){S=EMPTY()}loadMeta();
  undoS.length=0;redoS.length=0;cleanup();render();pullCloud(true)}
-function cleanup(){const t=today();S.cart=S.cart.filter(c=>!(c.bought&&c.boughtOn&&c.boughtOn<t))}
+function cleanup(){const t=today();S.cart=S.cart.filter(c=>!(c.bought&&c.boughtOn&&c.boughtOn<t));if(!S.secs||typeof S.secs!=='object')S.secs={};Object.keys(S.secs).forEach(k=>{if(!S.cart.some(c=>dk(c.day)===k))delete S.secs[k]})}
+const dk=d=>d||'';
+function fixSec(c){const L=S.secs[dk(c.day)];if(!L||!L.includes(c.sec))c.sec=null}
 function act(label,fn){undoS.push([label,JSON.stringify(S)]);if(undoS.length>60)undoS.shift();redoS.length=0;fn();persist();render();if(label)toast(label,true)}
 function undo(){const u=undoS.pop();if(!u)return;redoS.push([u[0],JSON.stringify(S)]);S=JSON.parse(u[1]);persist();closeSheet();render();toast('Скасовано: '+u[0])}
 function redo(){const r=redoS.pop();if(!r)return;undoS.push([r[0],JSON.stringify(S)]);S=JSON.parse(r[1]);persist();closeSheet();render();toast('Повторено: '+r[0])}
@@ -341,16 +359,24 @@ function vPlan(){const days=[...Array(7)].map((_,i)=>addDays(ui.week,i));const a
 
 function cartRow(c){const sub=c.bought?'куплено · зникне завтра вранці':c.from?'з «'+c.from+'»':'';
  if(ui.mode==='cartSel'||ui.mode==='cartDel')return `<label class="rin" style="cursor:pointer"><input type="checkbox" class="chk" data-pick="cart:${c.id}"${ui.picked.has('cart:'+c.id)?' checked':''}><div class="nm"><b>${esc(c.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><span class="q">${esc(qty(c))}</span></label>`;
- return row('cart:'+c.id,`<input type="checkbox" class="chk" data-buy="${c.id}"${c.bought?' checked':''} aria-label="Куплено: ${esc(c.name)}"><div class="nm"><b>${esc(c.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><span class="q">${esc(qty(c))}</span>${c.bought?`<button class="mini" data-act="topantry" data-id="${c.id}">У наявне</button>`:''}`,{cls:c.bought?'done':''})}
+ return row('cart:'+c.id,`<input type="checkbox" class="chk" data-buy="${c.id}"${c.bought?' checked':''} aria-label="Куплено: ${esc(c.name)}"><div class="nm"><b>${esc(c.name)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div><span class="q">${esc(qty(c))}</span>${c.bought?`<button class="mini" data-act="topantry" data-id="${c.id}">У наявне</button>`:''}${ui.mode?'':grip}`,{cls:c.bought?'done':''})}
 function vCart(){const del=ui.mode==='cartDel',sel=ui.mode==='cartSel'||del;const open=S.cart.filter(c=>!c.bought).length,bought=S.cart.length-open;
  let h=head(del?'Видалити з кошика':sel?'Запланувати покупку':'Кошик',del?'Позначте, що прибрати':sel?'Виберіть продукти й день унизу':plural(S.cart.length,'позиція','позиції','позицій')+(bought?' · '+bought+' куплено':''),sel?'':`<button class="tb" data-act="cartSel">${ic('plan').replace('<svg','<svg width="18" height="18"')}Запланувати</button>`);
  if(!sel)h+=`<form id="cartadd" class="field" style="padding-right:6px">${ic('plus').replace('<svg','<svg width="20" height="20"')}<input id="cartin" placeholder="Додати: молоко 2 л" aria-label="Додати продукт у кошик" enterkeyhint="done"></form>`;
  if(!S.cart.length)return h+`<div class="empty">Кошик порожній. Перетягніть сюди страву з Меню, і всі її продукти потраплять у список.</div>`;
  const srt=a=>a.slice().sort((x,y)=>(x.bought?1:0)-(y.bought?1:0));
- const nod=srt(S.cart.filter(c=>!c.day));
- if(nod.length)h+=`<div class="sec">Без дня</div><div class="card">${nod.map(cartRow).join('')}</div>`;
- [...new Set(S.cart.filter(c=>c.day).map(c=>c.day))].sort().forEach(d=>{h+=`<div class="sec g${d<today()?' late':''}">${ic('plan').replace('<svg','<svg width="16" height="16"')}Купити: ${esc(dayLong(d))}</div><div class="card">${srt(S.cart.filter(c=>c.day===d)).map(cartRow).join('')}</div>`});
- if(!sel)h+=`<p class="hint">Позначте куплене — воно зникне наступного ранку. Торкніться назви, щоб змінити кількість; проведіть уліво, щоб видалити.</p>`;
+ const block=(k,its)=>{const L=S.secs[k],title=k?`${ic('plan').replace('<svg','<svg width="16" height="16"')}Купити: ${esc(dayLong(k))}`:'Без дня';
+  let b='';if(!sel){if(ui.grouping===k)b=`<span class="gbtn on">${ic('layers').replace('<svg','<svg width="16" height="16"')}Розкладаю…</span>`;else if(!L&&its.filter(c=>!c.bought).length>1)b=`<button class="gbtn" data-act="cgroup" data-k="${k}">${ic('layers').replace('<svg','<svg width="16" height="16"')}По відділах</button>`;b+=`<button class="gdots" data-act="cdaymenu" data-k="${k}" aria-label="Дії з днем">${ic('dots').replace('<svg','<svg width="18" height="18"')}</button>`}
+  let r=`<div class="dhd" data-cdrop="day" data-k="${k}"><div class="sec${k?' g':''}${k&&k<today()?' late':''}">${title}</div><div class="dhb">${b}</div></div>`;
+  if(!L)return r+`<div class="card">${srt(its).map(cartRow).join('')}</div>`;
+  let c='';L.forEach(n=>{const xs=srt(its.filter(x=>x.sec===n));c+=`<div class="shd" data-cdrop="sec" data-k="${k}" data-s="${esc(n)}"><span>${esc(n)} <i>· ${xs.length}</i></span>${sel?'':`<button data-act="csecedit" data-k="${k}" data-s="${esc(n)}" aria-label="Змінити секцію «${esc(n)}»">${ic('pencil').replace('<svg','<svg width="16" height="16"')}</button>`}</div>${xs.map(cartRow).join('')}`});
+  const ns=srt(its.filter(x=>!L.includes(x.sec)));if(ns.length)c+=`<div class="shd ns" data-cdrop="sec" data-k="${k}" data-s=""><span>Без секції <i>· ${ns.length}</i></span></div>${ns.map(cartRow).join('')}`;
+  if(!sel)c+=`<button class="addsec" data-act="csecadd" data-k="${k}">${ic('plus').replace('<svg','<svg width="16" height="16"')}Додати секцію</button>`;
+  return r+`<div class="card grp">${c}</div>`};
+ const nod=S.cart.filter(c=>!c.day);
+ if(nod.length)h+=block('',nod);
+ [...new Set(S.cart.filter(c=>c.day).map(c=>c.day))].sort().forEach(d=>{h+=block(d,S.cart.filter(c=>c.day===d))});
+ if(!sel)h+=`<p class="hint">Позначте куплене — воно зникне наступного ранку. Торкніться назви, щоб змінити кількість чи перенести на інший день; утримайте ⠿, щоб переставити; проведіть уліво, щоб видалити.</p>`;
  return h}
 
 function vPantry(){let ps=S.pantry.slice();if(ui.pf!=='all')ps=ps.filter(p=>p.type===ui.pf);
@@ -398,7 +424,18 @@ SHEETS.edit=id=>{const d=id?S.dishes.find(x=>x.id===id):{name:'',cat:ui.cat!=='a
  <label class="f">Рецепт — кожен крок з нового рядка<textarea id="e_steps" placeholder="Залийте мʼясо водою…">${esc(d.steps.join('\n'))}</textarea></label>
  <div class="two"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="savedish" data-id="${id||''}">Зберегти</button></div>${id?`<button class="btn redlink wide" data-act="deldish" data-id="${id}">Видалити страву з меню</button><p class="hint" style="text-align:center;margin-top:0">Її копії в Плані й Кошику залишаться.</p>`:''}`};
 SHEETS.item=key=>{const it=find(key);if(!it)return null;const L={cart:'Кошик',pantry:'Наявне',plan:'План'}[key.split(':')[0]];
- return `<h2>${esc(it.name)}</h2><p class="sub">${L}</p><div style="height:14px"></div><label class="f">Назва<input id="i_name" value="${esc(it.name)}"></label><div class="ihead" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>Вага, г</span><span>Штук</span><span>Обʼєм, мл</span></div><div class="irow" style="grid-template-columns:repeat(3,minmax(0,1fr))"><input id="i_g" inputmode="decimal" value="${esc(it.g||'')}" aria-label="Вага, г"><input id="i_pcs" inputmode="decimal" value="${esc(it.pcs||'')}" aria-label="Штук"><input id="i_ml" inputmode="decimal" value="${esc(it.ml||'')}" aria-label="Обʼєм, мл"></div><div class="two" style="margin-top:14px"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="saveitem" data-key="${key}">Зберегти</button></div><button class="btn redlink wide" data-act="del" data-key="${key}">Видалити</button>`};
+ return `<h2>${esc(it.name)}</h2><p class="sub">${L}</p><div style="height:14px"></div><label class="f">Назва<input id="i_name" value="${esc(it.name)}"></label><div class="ihead" style="grid-template-columns:repeat(3,minmax(0,1fr))"><span>Вага, г</span><span>Штук</span><span>Обʼєм, мл</span></div><div class="irow" style="grid-template-columns:repeat(3,minmax(0,1fr))"><input id="i_g" inputmode="decimal" value="${esc(it.g||'')}" aria-label="Вага, г"><input id="i_pcs" inputmode="decimal" value="${esc(it.pcs||'')}" aria-label="Штук"><input id="i_ml" inputmode="decimal" value="${esc(it.ml||'')}" aria-label="Обʼєм, мл"></div>${key.startsWith('cart:')?cartExtra(it):''}<div class="two" style="margin-top:14px"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="saveitem" data-key="${key}">Зберегти</button></div><button class="btn redlink wide" data-act="del" data-key="${key}">Видалити</button>`};
+function cartExtra(c){const L=S.secs[dk(c.day)];let h=`<button class="btn soft wide" style="margin-top:14px" data-act="cmove" data-id="${c.id}">${ic('mv').replace('<svg','<svg width="18" height="18"')}Перенести на… <span style="font-weight:600;opacity:.8">(${c.day?esc(dayShort(c.day)):'без дня'})</span></button>`;
+ if(L)h+=`<div class="sec" style="margin-top:16px">Секція</div><div class="chips" style="flex-wrap:wrap;overflow:visible;margin:0">${L.concat(['']).map(n=>`<button class="chip${(L.includes(c.sec)?c.sec:'')===n?' on':''}" data-act="csetsec" data-id="${c.id}" data-s="${esc(n)}">${n?esc(n):'Без секції'}</button>`).join('')}</div>`;
+ return h}
+SHEETS.cday=k=>{const L=S.secs[k],n=S.cart.filter(c=>dk(c.day)===k).length;
+ let h=`<h2>${k?esc(dayLong(k)):'Без дня'}</h2><p class="sub">${plural(n,'продукт','продукти','продуктів')}${L?' · '+plural(L.length,'секція','секції','секцій'):''}</p><div style="height:8px"></div>`;
+ if(L)h+=`<button class="mi" data-act="csecadd" data-k="${k}">${ic('plus')}<span><b>Додати секцію</b><small>Порожня секція в кінці дня</small></span></button>`;
+ h+=`<button class="mi" data-act="cgroup" data-k="${k}">${ic('layers')}<span><b>${L?'Розкласти по відділах ще раз':'Розкласти по відділах'}</b><small>Claude розкладе товари цього дня</small></span></button>`;
+ h+=`<button class="mi" data-act="cmoveall" data-k="${k}">${ic('mv')}<span><b>Перенести всі на інший день</b></span></button>`;
+ if(L)h+=`<div style="height:1px;background:var(--line);margin:6px 8px"></div><button class="mi" data-act="cungroup" data-k="${k}">${ic('lst')}<span><b>Повернути звичайний список</b><small>Секції цього дня зникнуть, товари лишаться</small></span></button>`;
+ return h};
+SHEETS.csec=a=>{const isNew=a.s==null;return `<h2>${isNew?'Нова секція':'Секція «'+esc(a.s)+'»'}</h2><div style="height:12px"></div><label class="f">Назва секції<input id="cs_name" value="${esc(a.s||'')}" placeholder="Наприклад, Бакалія"></label><div class="two"><button class="btn ghost" data-act="close">Скасувати</button><button class="btn" data-act="csecsave" data-k="${a.k}"${isNew?'':` data-s="${esc(a.s)}"`}>${isNew?'Додати':'Зберегти'}</button></div>${isNew?'':`<button class="mi" style="color:var(--red);margin-top:8px" data-act="csecdel" data-k="${a.k}" data-s="${esc(a.s)}">${ic('trash')}<span><b>Видалити секцію</b><small>Товари залишаться в цьому дні без секції</small></span></button>`}`};
 SHEETS.day=a=>`<h2>${esc(a.title)}</h2><div class="days">${[...Array(14)].map((_,i)=>{const d=addDays(today(),i),dt=pd(d);return `<button class="dc" data-act="pickday" data-d="${d}" aria-label="${dayLong(d)}"><span>${i===0?'Сьог.':WD[dt.getDay()]}</span><b>${dt.getDate()}</b><i></i></button>`}).join('')}</div><button class="btn soft wide" data-act="pickday" data-d="">Без дня</button><button class="btn link wide" data-act="close">Скасувати</button>`;
 SHEETS.catpick=id=>{const d=S.dishes.find(x=>x.id===id);if(!d)return null;const b=(c,t)=>`<button class="btn ${(d.cat||'')===c?'':'soft '}wide" style="margin-bottom:8px" data-act="setcat" data-c="${esc(c)}">${esc(t)}</button>`;
  return `<h2>До якої категорії «${esc(d.name)}»?</h2><div style="height:14px"></div>${S.cats.map(c=>b(c,c)).join('')}${b('','Без категорії')}<div class="irow" style="grid-template-columns:minmax(0,1fr) auto;margin-top:6px"><input id="cp_new" placeholder="Нова категорія" aria-label="Нова категорія"><button type="button" class="mini" style="height:44px" data-act="setcatnew">Додати</button></div><button class="btn link wide" data-act="close">Скасувати</button>`};
@@ -440,15 +477,56 @@ function dropTo(t,key){const s=getSrc(key);if(!s)return;
  if(t==='pantry')act('«'+s.name+'» → Наявне',()=>S.pantry.push(Object.assign(cp(s),{id:uid(),type:s.kind})))}
 function delKey(key){const [l,id]=key.split(':');const it=find(key);if(!it)return;act('Видалено «'+it.name+'»',()=>{if(l==='dish')S.dishes=S.dishes.filter(x=>x.id!==id);else S[l]=S[l].filter(x=>x.id!==id)})}
 
+
+/* ---------- cart: sections & moving ---------- */
+async function groupDay(k){if(ui.grouping!=null)return;const its=S.cart.filter(c=>dk(c.day)===k);if(!its.length)return;ui.grouping=k;closeSheet();render();
+ const prompt=`Ти помічник у застосунку списку покупок. Розклади продукти за відділами звичайного українського супермаркету (наприклад: Овочі й фрукти, Хліб, Молочне й яйця, М'ясо й риба, Бакалія, Консерви й соуси, Заморожене, Напої, Солодощі, Побутова хімія, Інше). Використовуй лише потрібні відділи, назви коротко українською. Упорядкуй відділи так, як їх зазвичай обходять у магазині. Кожен продукт — рівно в одному відділі.
+Продукти (індекс: назва):
+${its.map((c,i)=>i+': '+c.name).join('\n')}
+Відповідай лише JSON без пояснень: {"sections":[{"name":"Назва відділу","items":[індекси]}]}`;
+ try{const r=await askClaude(prompt);const secs=(r&&Array.isArray(r.sections)?r.sections:[]).map(x=>({name:String(x&&x.name||'').trim().slice(0,40),items:(Array.isArray(x&&x.items)?x.items:[]).map(Number)})).filter(x=>x.name);
+  if(!secs.length)throw {code:'json'};const ids=its.map(c=>c.id);
+  act((k?dayShort(k):'Без дня')+': розкладено по відділах',()=>{const names=[],map={};secs.forEach(x=>{let n=names.find(m=>same(m,x.name));if(!n){n=x.name;names.push(n)}x.items.forEach(i=>{const id=ids[i];if(id&&!map[id])map[id]=n})});
+   S.secs[k]=names;S.cart.forEach(c=>{if(ids.includes(c.id))c.sec=map[c.id]||null});
+   const ord=c=>{const i=names.indexOf(c.sec);return i<0?999:i};const di=S.cart.filter(c=>ids.includes(c.id)).sort((a,b)=>ord(a)-ord(b));let j=0;S.cart=S.cart.map(c=>ids.includes(c.id)?di[j++]:c)})}
+ catch(e){const m={auth:'сесія завершилась, увійдіть знову',nokey:'помічник не налаштований',rate:'забагато запитів, спробуйте за хвилину',money:'закінчився баланс Claude',busy:'Claude зараз зайнятий, спробуйте ще раз',json:'Claude відповів незрозуміло, спробуйте ще раз'};toast('Не вдалося розкласти: '+(m[e&&e.code]||'перевірте інтернет'))}
+ finally{ui.grouping=null;render()}}
+function moveItems(ids,d){const tk=dk(d);const items=S.cart.filter(c=>ids.includes(c.id));if(!items.length)return;if(items.every(c=>dk(c.day)===tk)){toast(items.length>1?'Вони вже в цьому дні':'Уже в цьому дні');return}
+ const one=items.length===1?items[0]:null;const keep=one&&S.secs[tk]&&S.secs[tk].includes(one.sec)?one.sec:null;
+ act((one?'«'+one.name+'»':plural(items.length,'продукт','продукти','продуктів'))+' → '+(d?dayShort(d):'Без дня')+(keep?' · '+keep:''),()=>{const src=dk(items[0].day);const all=items.every(c=>dk(c.day)===src)&&ids.length===S.cart.filter(c=>dk(c.day)===src).length;
+  if(all&&S.secs[src]&&!S.secs[tk]&&!S.cart.some(c=>dk(c.day)===tk))S.secs[tk]=S.secs[src].slice();
+  S.cart.forEach(c=>{if(ids.includes(c.id)){c.day=d||null;fixSec(c)}});cleanup()})}
+function moveCart(id,t){const c=S.cart.find(x=>x.id===id);if(!c||!t)return;const before=dk(c.day);let nk=t.k;if(t.kind==='row'){const ti=S.cart.find(x=>x.id===t.id);if(!ti||ti.id===id)return;nk=dk(ti.day)}
+ act(nk===before?'Переставлено «'+c.name+'»':'«'+c.name+'» → '+(nk?dayShort(nk):'Без дня'),()=>{const it=S.cart.find(x=>x.id===id);S.cart=S.cart.filter(x=>x.id!==id);
+  if(t.kind==='row'){const ti=S.cart.find(x=>x.id===t.id);if(!ti){S.cart.push(it);return}it.day=ti.day||null;it.sec=S.secs[dk(ti.day)]?(S.secs[dk(ti.day)].includes(ti.sec)?ti.sec:null):null;const i=S.cart.indexOf(ti);S.cart.splice(t.after?i+1:i,0,it)}
+  else{it.day=t.k||null;if(t.kind==='sec')it.sec=t.s||null;else fixSec(it);
+   let last=-1;S.cart.forEach((x,i)=>{if(dk(x.day)===t.k&&(t.kind==='day'||(x.sec||null)===(it.sec||null)))last=i});if(last<0)S.cart.forEach((x,i)=>{if(dk(x.day)===t.k)last=i});
+   if(last<0)S.cart.push(it);else S.cart.splice(last+1,0,it)}
+  fixSec(it);cleanup()})}
+
 /* ---------- drag & swipe ---------- */
 let P=null,noClick=false;
 const G=$('#ghost');
 function pockets(src,kind,isDish){const cats=isDish?`<div class="pkc"><p>У категорію</p><div>${S.cats.map(c=>`<span class="pc" data-drop="cat:${esc(c)}">${esc(c)}</span>`).join('')}<span class="pc" data-drop="cat:">Без категорії</span></div></div>`:'';return `<div class="pkw">${cats}<div class="pk">${['plan','cart','pantry'].filter(x=>x!==src).map(x=>{const off=x==='menu'&&kind!=='dish';return `<div data-drop="${x}"${off?' class="off"':''}>${ic(x)}${{menu:'Меню',plan:'План',cart:'Кошик',pantry:'Наявне'}[x]}${off?'<small>лише страви</small>':''}</div>`}).join('')}</div></div>`}
 function startDrag(){if(!P)return;const s=getSrc(P.key);if(!s){P=null;return}P.mode='drag';P.kind=s.kind;P.r.classList.remove('open');
- G.textContent=s.name;$('#pockets').innerHTML=pockets(srcList(P.key),s.kind,P.key.startsWith('dish:'));document.body.classList.add('drag');$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
+ P.cart=P.key.startsWith('cart:')&&ui.tab==='cart'&&!ui.mode;P.ct=null;
+ G.textContent=s.name;$('#pockets').innerHTML=(P.cart?`<div class="pstrip">${ic('plan')}${ic('pantry')}Опустіть сюди — у План чи Наявне</div>`:'')+pockets(srcList(P.key),s.kind,P.key.startsWith('dish:'));document.body.classList.add('drag');if(P.cart){document.body.classList.add('cdrag');P.r.style.opacity='.4';autoScroll()}$('#toast').classList.remove('on');try{P.r.setPointerCapture(P.id)}catch(e){}try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}moveGhost(P.lx,P.ly)}
 function target(x,y){const el=document.elementFromPoint(Math.max(1,Math.min(innerWidth-1,x)),y);const t=el&&el.closest('[data-drop]');if(!t||t.classList.contains('off'))return null;return t}
-function moveGhost(x,y){G.style.left=Math.max(120,Math.min(innerWidth-120,x))+'px';G.style.top=y+'px';const t=target(x,y);document.querySelectorAll('[data-drop].hot').forEach(e=>e!==t&&e.classList.remove('hot'));if(t)t.classList.add('hot')}
-function endDrag(x,y){const t=x==null?null:target(x,y);document.body.classList.remove('drag');document.querySelectorAll('[data-drop].hot').forEach(e=>e.classList.remove('hot'));const key=P.key;noClick=true;setTimeout(()=>noClick=false,60);if(t)dropTo(t.dataset.drop,key)}
+function cartTarget(x,y){const el=document.elementFromPoint(Math.max(1,Math.min(innerWidth-1,x)),y);if(!el)return null;
+ const r=el.closest('#view .row[data-key^="cart:"]');if(r){const id=r.dataset.key.slice(5);if(id===P.key.slice(5))return {kind:'self'};const b=r.getBoundingClientRect();return {kind:'row',id,after:y>b.top+b.height/2,el:r}}
+ const h=el.closest('#view [data-cdrop]');if(h)return {kind:h.dataset.cdrop,k:h.dataset.k,s:h.dataset.s||null,el:h};return null}
+function showIns(t){const ins=$('#ins');document.querySelectorAll('.shd.hot,.dhd.hot').forEach(e=>e.classList.remove('hot'));if(!t||t.kind==='self'){ins.style.display='none';return}
+ if(t.kind==='row'){const b=t.el.getBoundingClientRect();ins.style.display='block';ins.style.left=(b.left+8)+'px';ins.style.width=(b.width-16)+'px';ins.style.top=((t.after?b.bottom:b.top)-1)+'px'}else{ins.style.display='none';t.el.classList.add('hot')}}
+function autoScroll(){if(!P||!P.cart||P.mode!=='drag')return;const v=$('#view'),vb=v.getBoundingClientRect();const open=document.body.classList.contains('pkopen');let sp=0;
+ if(!open){const bot=innerHeight-70;if(P.ly>bot-80)sp=Math.min(14,(P.ly-(bot-80))/5+3);else if(P.ly<vb.top+90)sp=-Math.min(14,(vb.top+90-P.ly)/5+3)}
+ if(sp){const t0=v.scrollTop;v.scrollTop+=sp;if(v.scrollTop!==t0)moveGhost(P.lx,P.ly)}requestAnimationFrame(autoScroll)}
+function moveGhost(x,y){G.style.left=Math.max(120,Math.min(innerWidth-120,x))+'px';G.style.top=y+'px';
+ if(P&&P.cart){const B=document.body;if(y>innerHeight-64)B.classList.add('pkopen');else if(y<innerHeight-170)B.classList.remove('pkopen');
+  if(!B.classList.contains('pkopen')){document.querySelectorAll('[data-drop].hot').forEach(e=>e.classList.remove('hot'));P.ct=cartTarget(x,y);showIns(P.ct);return}P.ct=null;showIns(null)}
+ const t=target(x,y);document.querySelectorAll('[data-drop].hot').forEach(e=>e!==t&&e.classList.remove('hot'));if(t)t.classList.add('hot')}
+function endDrag(x,y){const B=document.body,cartMode=P.cart&&!B.classList.contains('pkopen'),ct=P.ct;if(P.cart){P.r.style.opacity='';showIns(null)}B.classList.remove('cdrag','pkopen');
+ if(cartMode){B.classList.remove('drag');noClick=true;setTimeout(()=>noClick=false,60);if(x!=null&&ct&&ct.kind!=='self')moveCart(P.key.slice(5),ct);return}
+ const t=x==null?null:target(x,y);document.body.classList.remove('drag');document.querySelectorAll('[data-drop].hot').forEach(e=>e.classList.remove('hot'));const key=P.key;noClick=true;setTimeout(()=>noClick=false,60);if(t)dropTo(t.dataset.drop,key)}
 document.addEventListener('pointerdown',e=>{if(e.button>0||P)return;const r=e.target.closest('.row');document.querySelectorAll('.row.open').forEach(x=>{if(x!==r)x.classList.remove('open')});if(!r||e.target.closest('input,.del,.mini,.qi'))return;
  P={r,key:r.dataset.key,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,id:e.pointerId,mode:null,dx:0,open:r.classList.contains('open')};
  if(r.hasAttribute('data-drag'))P.t=setTimeout(startDrag,380)});
@@ -587,6 +665,19 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'exitSel':ui.mode=null;ui.picked.clear();render();break;
  case 'toPantry':{const o=offer;if(!o)return;offer=null;act('«'+o.name+'» → Наявне',()=>S.pantry.push(Object.assign({},o,{id:uid()})));break}
  case 'google':{if(!sb)return;b.disabled=true;sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).then(r=>{if(r.error){b.disabled=false;authView('in','Не вийшло: '+r.error.message,'err')}});break}
+ case 'cgroup':groupDay(ds.k);break;
+ case 'cdaymenu':showSheet('cday',ds.k);break;
+ case 'csecadd':{showSheet('csec',{k:ds.k,s:null});const i=$('#cs_name');if(i){try{i.focus({preventScroll:true})}catch(e){i.focus()}}break}
+ case 'csecedit':showSheet('csec',{k:ds.k,s:ds.s});break;
+ case 'csecsave':{const k=ds.k,old=ds.s,name=($('#cs_name')?$('#cs_name').value:'').trim().slice(0,40);if(!name)return;const L=S.secs[k]||[];
+  if(old==null){if(L.some(n=>same(n,name))){toast('Секція «'+name+'» уже є');return}closeSheet();act('Нова секція «'+name+'»',()=>{(S.secs[k]=S.secs[k]||[]).push(name)});break}
+  if(name===old){closeSheet();break}if(L.some(n=>n!==old&&same(n,name))){toast('Секція «'+name+'» уже є');return}
+  closeSheet();act('«'+old+'» → «'+name+'»',()=>{S.secs[k]=S.secs[k].map(n=>n===old?name:n);S.cart.forEach(c=>{if(dk(c.day)===k&&c.sec===old)c.sec=name})});break}
+ case 'csecdel':{const k=ds.k,n=ds.s;closeSheet();act('Видалено секцію «'+n+'»',()=>{S.secs[k]=(S.secs[k]||[]).filter(x=>x!==n);S.cart.forEach(c=>{if(dk(c.day)===k&&c.sec===n)c.sec=null})});break}
+ case 'cungroup':{const k=ds.k;closeSheet();act('Звичайний список: '+(k?dayShort(k):'Без дня'),()=>{delete S.secs[k];S.cart.forEach(c=>{if(dk(c.day)===k)c.sec=null})});break}
+ case 'cmoveall':{const k=ds.k;const ids=S.cart.filter(c=>dk(c.day)===k).map(c=>c.id);pickDay('Перенести всі товари на…',d=>moveItems(ids,d));break}
+ case 'cmove':{const c=find('cart:'+ds.id);if(!c)return;pickDay('Перенести «'+c.name+'» на…',d=>moveItems([c.id],d));break}
+ case 'csetsec':{const id=ds.id,n=ds.s||null;const c=find('cart:'+id);if(!c)return;act('«'+c.name+'» → '+(n||'Без секції'),()=>{const x=S.cart.find(y=>y.id===id);x.sec=n;fixSec(x)});showSheet('item','cart:'+id);break}
  case 'pantSel':closeSheet();ui.tab='pantry';ui.mode='pantSel';ui.picked.clear();render();break;
  case 'pantAll':{const vis=S.pantry.filter(p=>ui.pf==='all'||p.type===ui.pf).map(p=>'pantry:'+p.id);const all=vis.every(k=>ui.picked.has(k));vis.forEach(k=>all?ui.picked.delete(k):ui.picked.add(k));render();break}
  case 'pantDel':{const ids=[...ui.picked].filter(k=>k.startsWith('pantry:')).map(k=>k.slice(7));ui.mode=null;ui.picked.clear();if(!ids.length){render();return}act('Видалено з наявного: '+ids.length,()=>{S.pantry=S.pantry.filter(p=>!ids.includes(p.id))});break}
@@ -594,7 +685,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'planAll':{const ks=planKeys();const all=ks.every(k=>ui.picked.has(k));ks.forEach(k=>all?ui.picked.delete(k):ui.picked.add(k));render();break}
  case 'planClear':closeSheet();ui.mode=null;ui.picked.clear();if(!S.plan.length&&!S.cart.some(c=>c.day)){toast('План уже порожній');render();return}act('План очищено',()=>{S.plan=[];S.cart=S.cart.filter(c=>!c.day||c.bought)});break;
  case 'cday':ui.cday=ds.d;$('#bottom').innerHTML=bottom();break;
- case 'cartPlan':{const pk=[...ui.picked].map(k=>k.slice(5)),d=ui.cday||null;ui.mode=null;ui.picked.clear();act(plural(pk.length,'продукт','продукти','продуктів')+(d?' — купити '+dayShort(d):' — без дня'),()=>S.cart.forEach(c=>{if(pk.includes(c.id))c.day=d}));break}
+ case 'cartPlan':{const pk=[...ui.picked].map(k=>k.slice(5)),d=ui.cday||null;ui.mode=null;ui.picked.clear();act(plural(pk.length,'продукт','продукти','продуктів')+(d?' — купити '+dayShort(d):' — без дня'),()=>{S.cart.forEach(c=>{if(pk.includes(c.id)){c.day=d;fixSec(c)}});cleanup()});break}
  case 'topantry':{const c=find('cart:'+ds.id);if(c)act('«'+c.name+'» → Наявне',()=>S.pantry.push(Object.assign(cp(c),{id:uid(),type:'product'})));break}
  case 'settings':showSheet('settings');break;
  case 'savesettings':{try{localStorage.setItem(MS,$('#s_model').value)}catch(x){}closeSheet();toast('Налаштування збережено');break}
@@ -613,7 +704,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-const BUILD='2026-12-05c';
+const BUILD='2026-12-07a';
 /* keep bottom sheet above the on-screen keyboard (iOS home-screen app doesn't resize the layout) */
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',kb+'px');document.body.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()})();
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
