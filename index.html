@@ -488,7 +488,8 @@ async function sendFeedback(list){let q=[];try{q=JSON.parse(localStorage.getItem
  try{localStorage.setItem(FBQ,JSON.stringify(q))}catch(e){}const ok=await flushFeedback();
  toast(ok?(list.length>1?'Дякую! Передав розробнику: '+list.length:'Дякую! Передав розробнику'):'Збережено. Передам розробнику, щойно буде інтернет')}
 async function flushFeedback(){let q=[];try{q=JSON.parse(localStorage.getItem(FBQ)||'[]')}catch(e){}if(!q.length)return true;if(!sb||!user)return false;
- try{const {error}=await sb.from('feedback').insert(q);if(error)return false;localStorage.removeItem(FBQ);return true}catch(e){return false}}
+ try{const {error}=await sb.from('feedback').insert(q);if(error)return false;localStorage.removeItem(FBQ);notifyDev(q);return true}catch(e){return false}}
+async function notifyDev(items){try{const {data:{session}}=await sb.auth.getSession();if(!session)return;await fetch(SB_URL+'/functions/v1/feedback-notify',{method:'POST',headers:{'content-type':'application/json',apikey:SB_KEY,authorization:'Bearer '+session.access_token},body:JSON.stringify({items})})}catch(e){}}
 window.addEventListener('online',()=>flushFeedback());
 
 /* ---------- cart: sections & moving ---------- */
@@ -719,7 +720,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-const BUILD='2026-12-07b';
+const BUILD='2026-12-07c';
 /* keep bottom sheet above the on-screen keyboard (iOS home-screen app doesn't resize the layout) */
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',kb+'px');document.body.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()})();
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
