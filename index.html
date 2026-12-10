@@ -323,7 +323,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='authfor
 function onUser(u){const was=user&&user.id;user=u;if(!u){$('#auth').classList.contains('on')||authView('in');return}
  $('#auth').classList.remove('on');if(was===u.id)return;
  try{const r=localStorage.getItem(lsKey())||localStorage.getItem(LS);S=r?Object.assign(EMPTY(),JSON.parse(r)):EMPTY()}catch(e){S=EMPTY()}loadMeta();
- undoS.length=0;redoS.length=0;cleanup();render();pullCloud(true);setTimeout(flushFeedback,3000)}
+ undoS.length=0;redoS.length=0;cleanup();render();pullCloud(true);loadCfg();setTimeout(flushFeedback,3000)}
 function cleanup(){const t=today();S.cart=S.cart.filter(c=>!(c.bought&&c.boughtOn&&c.boughtOn<t));if(!S.secs||typeof S.secs!=='object')S.secs={};if(!Array.isArray(S.psecs))S.psecs=[];Object.keys(S.secs).forEach(k=>{if(!S.cart.some(c=>dk(c.day)===k))delete S.secs[k]})}
 const dk=d=>d||'';
 function fixSec(c){const L=S.secs[dk(c.day)];if(!L||!L.includes(c.sec))c.sec=null}
@@ -471,7 +471,13 @@ SHEETS.more=()=>{const u=undoS[undoS.length-1],r=redoS[redoS.length-1];
  if(ui.tab==='pantry')h+=`<button class="mi" data-act="csecadd" data-l="pantry">${ic('plus')}<span><b>Додати секцію</b><small>Розкладіть Наявне на свої групи</small></span></button>`;
  if(ui.tab==='cart')h+=`<button class="mi" data-act="clearBought"${S.cart.some(c=>c.bought)?'':' disabled'}>${ic('check')}<span><b>Прибрати куплене</b></span></button><button class="mi" data-act="cartSel">${ic('plan')}<span><b>Запланувати покупку</b></span></button><button class="mi" data-act="cartDel"${S.cart.length?'':' disabled'}>${ic('trash')}<span><b>Вибрати й видалити</b><small>Позначте кілька продуктів</small></span></button>`;
  return h};
-SHEETS.settings=()=>{const m=getModel();return `<h2>Налаштування</h2><p class="sub">Ви увійшли як <b>${esc(user?user.email:'')}</b>. Дані зберігаються в хмарі й доступні з будь-якого пристрою після входу.</p><button class="btn ghost wide" data-act="logout" style="margin:14px 0 18px">Вийти з акаунта</button><label class="f">Модель помічника<select id="s_model" style="height:46px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px"><option value="claude-haiku-5-5"${m==='claude-haiku-5-5'?' selected':''}>Haiku — швидко й дешево</option><option value="claude-sonnet-5-5"${m==='claude-sonnet-5-5'?' selected':''}>Sonnet — розумніше, дорожче</option></select></label><button class="btn wide" data-act="savesettings">Зберегти</button><div class="sec">Резервна копія</div><p class="sub" style="margin:0 0 10px">Усі дані зберігаються на цьому телефоні. Час від часу збережіть копію у файл.</p><div class="two"><button class="btn ghost" data-act="export">Зберегти копію</button><label class="btn ghost" style="cursor:pointer">Відновити<input type="file" id="s_import" accept="application/json,.json" hidden></label></div>`};
+SHEETS.settings=()=>{const m=getModel();return `<h2>Налаштування</h2><p class="sub">Ви увійшли як <b>${esc(user?user.email:'')}</b>. Дані зберігаються в хмарі й доступні з будь-якого пристрою після входу.</p><button class="btn ghost wide" data-act="logout" style="margin:14px 0 18px">Вийти з акаунта</button><label class="f">Модель помічника<select id="s_model" style="height:46px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px"><option value="claude-haiku-5-5"${m==='claude-haiku-5-5'?' selected':''}>Haiku — швидко й дешево</option><option value="claude-sonnet-5-5"${m==='claude-sonnet-5-5'?' selected':''}>Sonnet — розумніше, дорожче</option></select></label><button class="btn wide" data-act="savesettings">Зберегти</button><div class="sec">Резервна копія</div><p class="sub" style="margin:0 0 10px">Усі дані зберігаються на цьому телефоні. Час від часу збережіть копію у файл.</p><div class="two"><button class="btn ghost" data-act="export">Зберегти копію</button><label class="btn ghost" style="cursor:pointer">Відновити<input type="file" id="s_import" accept="application/json,.json" hidden></label></div>${isAdmin()?adminEggs():''}`};
+function adminEggs(){const e=egg();return `<div class="sec">Адмін · Пасхалки</div><div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><b>Подяка з конфеті</b><div class="sub" style="margin:2px 0 0">Раз для кожного вибраного, коли позначить страву приготованою в Плані</div></div><label style="display:flex;align-items:center;gap:8px;font-weight:700;flex-shrink:0;white-space:nowrap"><input type="checkbox" id="eg_on" class="chk"${e.enabled?' checked':''}>Увімк.</label></div>
+ <div><div class="sub" style="margin:0 0 6px">Кому показати</div>${USERS.map(([em,n])=>`<label style="display:flex;align-items:center;gap:10px;padding:6px 0"><input type="checkbox" class="chk eg_u" value="${em}"${e.users.includes(em)?' checked':''}>${n}</label>`).join('')}</div>
+ <label class="f" style="margin:0">Напис<input id="eg_text" value="${esc(e.text)}"></label>
+ <div class="two"><button class="btn ghost" data-act="egprev">Переглянути</button><button class="btn" data-act="egsave">Зберегти</button></div>
+ <button class="btn link wide" data-act="egagain">Показати ще раз тим, хто вже бачив</button></div>`}
 SHEETS.voice=()=>{const v=ui.v||{phase:'input'};
  if(v.phase==='think')return `<h2>Помічник</h2><div class="said">«${esc(v.text)}»</div><div class="think"><i></i>Думаю… це може тривати до хвилини</div><button class="btn ghost wide" data-act="vstop">Зупинити</button>`;
  if(v.phase==='preview')return `<h2>Що буде зроблено</h2><div class="said">«${esc(v.text)}»</div>${v.reply?`<p class="sub" style="margin:0 0 10px">${esc(v.reply)}</p>`:''}${v.actions.length?v.actions.map(a=>`<div class="act">${ic(a._ic)}<div>${esc(a._t)}${a.type==='feedback'&&a.details?`<small style="display:block;color:var(--mut);font-weight:500;margin-top:4px">${esc(a.details)}</small>`:''}</div></div>`).join(''):'<div class="empty">Не знайшов, що зробити. Спробуйте сказати інакше.</div>'}<div class="two" style="margin-top:12px"><button class="btn ghost" data-act="vagain">Сказати ще раз</button><button class="btn" data-act="vapply"${v.actions.length?'':' disabled'}>Готово</button></div>`;
@@ -505,8 +511,16 @@ function delKey(key){const [l,id]=key.split(':');const it=find(key);if(!it)retur
 
 
 /* ---------- one-time surprise (healthy confetti) ---------- */
-const SURPRISE={id:'thanks1',email:'juliana.k55555@gmail.com',text:'Дякую, що дбаєш про вас із Улянкою!'};
-function surpriseDue(){if(/[?&]surprise=test/.test(location.search))return true;return !!(user&&String(user.email||'').toLowerCase()===SURPRISE.email&&!(S.flags&&S.flags[SURPRISE.id]))}
+const ADMIN='serhiy.mykhalyshyn@gmail.com';
+const USERS=[['serhiy.mykhalyshyn@gmail.com','Сергій'],['juliana.k55555@gmail.com','Юліана']];
+const isAdmin=()=>!!(user&&String(user.email||'').toLowerCase()===ADMIN);
+const EGG_DEF={enabled:false,users:[],text:'Дякую, що дбаєш про вас із Улянкою!',rev:1};
+let CFG={eggs:{thanks1:Object.assign({},EGG_DEF)}};
+const egg=()=>Object.assign({},EGG_DEF,(CFG.eggs&&CFG.eggs.thanks1)||{});
+const eggFlag=()=>'thanks1:'+egg().rev;
+async function loadCfg(){if(!sb||!user)return;try{const {data}=await sb.from('app_config').select('value').eq('key','easter_eggs').maybeSingle();if(data&&data.value)CFG=data.value}catch(e){}}
+async function saveCfg(){const {error}=await sb.from('app_config').upsert({key:'easter_eggs',value:CFG,updated_at:new Date().toISOString()});if(error)throw error}
+function surpriseDue(){if(/[?&]surprise=test/.test(location.search))return true;const e=egg(),em=user?String(user.email||'').toLowerCase():'';return !!(e.enabled&&em&&e.users.includes(em)&&!(S.flags&&S.flags[eggFlag()]))}
 const VEG=[
  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F08A24"/><circle cx="12" cy="12" r="6.5" fill="#F6A64A"/><circle cx="12" cy="12" r="2.5" fill="#F9C27E"/></svg>',
  '<svg viewBox="0 0 24 24"><path d="M12 2C6 7 5 14 12 22 19 14 18 7 12 2z" fill="#3E9B4F"/><path d="M12 5v15" stroke="#2C7A3B" stroke-width="1.4" fill="none"/></svg>',
@@ -519,13 +533,13 @@ const VEG=[
  '<svg viewBox="0 0 24 24"><path d="M4 18c3-9 9-14 16-14-1 8-6 14-16 14z" fill="#7BBF3F"/><path d="M5 17C9 12 13 9 18 6" stroke="#5A9A2A" stroke-width="1.3" fill="none"/></svg>',
  '<svg viewBox="0 0 24 24"><path d="M12 3c5 0 8 4 8 9s-3 9-8 9-8-4-8-9 3-9 8-9z" fill="#F4D03F"/><path d="M12 6v12M8 8l8 8M16 8l-8 8" stroke="#E9B824" stroke-width="1" /></svg>'];
 const HEART='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.3 3.3 5 6.7 5c2 0 3.6 1.1 5.3 3 1.7-1.9 3.3-3 5.3-3C20.7 5 23 8.3 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
-function playSurprise(r,pid){const test=/[?&]surprise=test/.test(location.search);
- if(!test){S.flags=S.flags||{};S.flags[SURPRISE.id]=true;persist()}
+function playSurprise(r,pid,preview){const test=preview||/[?&]surprise=test/.test(location.search);
+ if(!test){S.flags=S.flags||{};S.flags[eggFlag()]=true;persist()}
  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const row=document.querySelector(`.row[data-key="plan:${pid}"]`);if(row){row.classList.add('glow');setTimeout(()=>row.classList.remove('glow'),1700)}
+ const row=pid?document.querySelector(`.row[data-key="plan:${pid}"]`):null;if(row){row.classList.add('glow');setTimeout(()=>row.classList.remove('glow'),1700)}
  const card=()=>{const c=document.createElement('div');c.id='sxc';c.setAttribute('role','dialog');c.setAttribute('aria-modal','true');
   c.innerHTML=`<div class="card2"><div class="lv" aria-hidden="true">${VEG[1]}${VEG[2]}${VEG[3]}</div><div class="msg2"></div><button type="button">${HEART}Дякую</button></div>`;
-  c.querySelector('.msg2').textContent=SURPRISE.text;document.body.appendChild(c);requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')));
+  c.querySelector('.msg2').textContent=egg().text;document.body.appendChild(c);requestAnimationFrame(()=>requestAnimationFrame(()=>c.classList.add('on')));
   const close=()=>{c.classList.remove('on');setTimeout(()=>c.remove(),450)};c.querySelector('button').onclick=close;c.addEventListener('click',e=>{if(e.target===c)close()});setTimeout(()=>{try{c.querySelector('button').focus({preventScroll:true})}catch(e){}},500)};
  if(reduce){card();return}
  const box=document.createElement('div');box.id='sx';box.setAttribute('aria-hidden','true');document.body.appendChild(box);
@@ -757,6 +771,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');
  case 'cmoveall':{const k=ds.k;const ids=S.cart.filter(c=>dk(c.day)===k).map(c=>c.id);pickDay('Перенести всі товари на…',d=>moveItems(ids,d));break}
  case 'cmove':{const c=find('cart:'+ds.id);if(!c)return;pickDay('Перенести «'+c.name+'» на…',d=>moveItems([c.id],d));break}
  case 'csetsec':{const id=ds.id,n=ds.s||null;const c=find('cart:'+id);if(!c)return;act('«'+c.name+'» → '+(n||'Без секції'),()=>{const x=S.cart.find(y=>y.id===id);x.sec=n;fixSec(x)});showSheet('item','cart:'+id);break}
+ case 'egprev':{const t=$('#eg_text');const keep=CFG;CFG=JSON.parse(JSON.stringify(CFG));CFG.eggs=CFG.eggs||{};CFG.eggs.thanks1=Object.assign(egg(),{text:t?t.value.trim()||egg().text:egg().text});closeSheet();setTimeout(()=>{playSurprise({left:innerWidth/2-34,top:innerHeight*0.45,height:0},null,true);setTimeout(()=>{CFG=keep},4000)},250);break}
+ case 'egsave':case 'egagain':{if(!isAdmin())return;const e=egg();const nx=Object.assign({},e,{enabled:$('#eg_on').checked,users:[...document.querySelectorAll('.eg_u')].filter(x=>x.checked).map(x=>x.value),text:($('#eg_text').value||'').trim()||e.text});if(a==='egagain')nx.rev=(e.rev||1)+1;
+  const prev=CFG;CFG=Object.assign({},CFG,{eggs:Object.assign({},CFG.eggs||{},{thanks1:nx})});saveCfg().then(()=>{toast(a==='egagain'?'Пасхалку покажемо ще раз':(nx.enabled&&nx.users.length?'Пасхалку збережено: '+nx.users.map(u=>(USERS.find(x=>x[0]===u)||[0,u])[1]).join(', '):'Пасхалку вимкнено'))}).catch(err=>{CFG=prev;toast('Не вдалося зберегти: '+(err&&err.message||'помилка'))});break}
  case 'psetsec':{const id=ds.id,n=ds.s||null;const p=find('pantry:'+id);if(!p)return;act('«'+p.name+'» → '+(n||'Без секції'),()=>{S.pantry.find(y=>y.id===id).sec=n});showSheet('item','pantry:'+id);break}
  case 'pantSel':closeSheet();ui.tab='pantry';ui.mode='pantSel';ui.picked.clear();render();break;
  case 'pantAll':{const vis=S.pantry.filter(p=>ui.pf==='all'||p.type===ui.pf).map(p=>'pantry:'+p.id);const all=vis.every(k=>ui.picked.has(k));vis.forEach(k=>all?ui.picked.delete(k):ui.picked.add(k));render();break}
@@ -784,13 +801,13 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-const BUILD='2026-12-10a';
+const BUILD='2026-12-10b';
 /* keep bottom sheet above the on-screen keyboard (iOS home-screen app doesn't resize the layout) */
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',kb+'px');document.body.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()})();
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
  if(SH&&!SH.live)return;if(pending){try{await pushCloud()}catch(e){}}location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}catch(e){}}
 setTimeout(checkUpdate,1500);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pending)pushCloud();return}checkUpdate();const n=S.cart.length;cleanup();if(S.cart.length!==n){persist();render()}pullCloud(false)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(pending)pushCloud();return}checkUpdate();loadCfg();const n=S.cart.length;cleanup();if(S.cart.length!==n){persist();render()}pullCloud(false)});
 window.addEventListener('online',()=>{if(pending)pushCloud()});
 
 render();
