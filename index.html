@@ -548,11 +548,16 @@ function playSurprise(r,pid,preview){const test=preview||/[?&]surprise=test/.tes
 
 
 /* ---------- admin ---------- */
-const ADM={users:null,seen:null,err:''};
+const ADM={users:null,seen:null,hist:[],err:''};
 async function admLoad(){ADM.err='';try{await loadCfg();const u=await sb.from('allowed_emails').select('email');if(u.error)throw u.error;ADM.users=(u.data||[]).map(x=>x.email).sort((a,b)=>a===ADMIN?1:b===ADMIN?-1:a.localeCompare(b));
- const e=egg();ADM.seen=null;if(e.user){const r=await sb.from('egg_seen').select('seen_at').eq('egg','thanks1').eq('rev',e.rev).eq('email',e.user).maybeSingle();ADM.seen=r.data?r.data.seen_at:null}}catch(x){ADM.err=x&&x.message||'помилка'}if(SH&&SH.type==='admin')drawSheet()}
+ const e=egg();ADM.seen=null;const h=await sb.from('egg_seen').select('email,rev,seen_at').eq('egg','thanks1').order('seen_at',{ascending:false}).limit(20);ADM.hist=h.data||[];const cur=ADM.hist.find(x=>x.email===e.user&&x.rev===e.rev);ADM.seen=cur?cur.seen_at:null}catch(x){ADM.err=x&&x.message||'помилка'}if(SH&&SH.type==='admin')drawSheet()}
 SHEETS.admin=()=>{const e=egg(),U=ADM.users;const sel=(v,opts)=>opts.map(([val,t])=>`<option value="${esc(val)}"${val===v?' selected':''}>${esc(t)}</option>`).join('');
- let st='';if(!e.enabled||!e.user)st='<span style="color:var(--mut);font-weight:700">Вимкнено</span> · нікому не покажеться';else if(ADM.seen)st=`<span style="color:var(--g);font-weight:800">Показано</span> · ${esc(new Date(ADM.seen).toLocaleString('uk-UA',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}`;else st='<span style="color:#B7791F;font-weight:800">Чекає</span> · ще не показувалась';
+ const fdt=d=>new Date(d).toLocaleString('uk-UA',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});const on=e.enabled&&e.user;
+ const row=(k,v)=>`<div style="display:flex;flex-direction:column;gap:4px"><span style="color:var(--mut);font-size:14px">${k}</span><span style="overflow-wrap:anywhere">${v}</span></div>`;
+ const badge=(t,c)=>`<span style="display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:14px;background:${c}1F;color:${c}">${t}</span>`;
+ const st=!on?badge('Вимкнено','#6B7280'):ADM.seen?badge('Переглянуто','#2F6B4F')+` <span style="color:var(--mut);font-size:14px">${esc(fdt(ADM.seen))}</span>`:badge('Чекає','#B7791F')+` <span style="color:var(--mut);font-size:14px">ще не бачив(ла)</span>`;
+ const hist=(ADM.hist||[]).filter(x=>!(on&&x.email===e.user&&x.rev===e.rev));
+ const histHtml=hist.length?`<div style="border-top:1px solid var(--line);padding-top:10px"><div style="color:var(--mut);font-size:14px;margin-bottom:6px">Раніше бачили</div>${hist.map(x=>`<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0"><span style="overflow-wrap:anywhere">${esc(x.email)}</span><span style="color:var(--mut);white-space:nowrap">${esc(fdt(x.seen_at))}</span></div>`).join('')}</div>`:'';
  const users=U==null?'<p class="sub" style="margin:0">Завантаження…</p>':U.map(em=>em===ADMIN?`<div style="padding:10px 0;color:var(--mut)">${esc(em)} · адміністратор</div>`:`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(em)} <span style="color:var(--mut)">· користувач</span></span><button data-act="admdel" data-em="${esc(em)}" aria-label="Забрати доступ ${esc(em)}" style="width:40px;height:40px;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0;flex-shrink:0">${ic('x').replace('<svg','<svg width="20" height="20"')}</button></div>`).join('');
  const others=(U||[]);
  return `<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="margin:0">Адміністрування</h2><button data-act="close" aria-label="Закрити" style="width:44px;height:44px;border:0;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0">${ic('x')}</button></div>
@@ -560,11 +565,15 @@ SHEETS.admin=()=>{const e=egg(),U=ADM.users;const sel=(v,opts)=>opts.map(([val,t
  <div class="sec">Користувачі</div><div class="card" style="padding:8px 16px 12px">${users}
  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px"><input id="adm_email" type="email" inputmode="email" autocapitalize="off" autocomplete="off" placeholder="name@gmail.com" aria-label="Пошта нового користувача" style="height:46px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;color:var(--ink);min-width:0"><button class="btn" style="height:46px;padding:0 16px" data-act="admadd">${ic('plus').replace('<svg','<svg width="18" height="18"')}Додати</button></div></div>
  <div class="sec">Модель помічника для всіх</div><select id="adm_model" data-act="admmodel" aria-label="Модель помічника" style="width:100%;height:50px;padding:0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;color:var(--ink)">${sel(getModel(),[['claude-haiku-5-5','Haiku — швидко й дешево'],['claude-sonnet-5-5','Sonnet — розумніше, дорожче']])}</select>
- <div class="sec">Пасхалка з конфеті</div><div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+ <div class="sec">Пасхалка з конфеті</div><div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+ ${row('Відкрита для',on?`<b>${esc(e.user)}</b>`:'<span style="color:var(--mut)">нікого</span>')}
+ ${row('Статус перегляду',st)}
+ ${histHtml}</div>
+ <div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;margin-top:10px">
  <p class="sub" style="margin:0">Покажеться один раз — на наступній страві, яку вибраний користувач позначить приготованою в Плані.</p>
- <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><select id="eg_user" aria-label="Кому показати" style="height:46px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;color:var(--ink);min-width:0">${sel(e.enabled&&e.user?e.user:'',[['','Нікому']].concat(others.map(x=>[x,x])))}</select><button class="btn" style="height:46px;padding:0 16px" data-act="egsave">Зберегти</button></div>
+ <label class="f" style="margin:0">Кому відкрити<select id="eg_user" aria-label="Кому відкрити пасхалку" style="width:100%;height:46px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:16px;color:var(--ink)">${sel(on?e.user:'',[['','Нікому (вимкнути)']].concat(others.map(x=>[x,x])))}</select></label>
  <label class="f" style="margin:0">Напис<input id="eg_text" value="${esc(e.text)}"></label>
- <div>${st}</div>
+ <button class="btn" style="height:46px" data-act="egsave">Зберегти</button>
  <button class="btn link" style="align-self:flex-start;padding:0" data-act="egprev">Переглянути, як виглядає</button></div>`};
 
 /* ---------- feedback to developer ---------- */
@@ -824,7 +833,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.id==='cartadd'){const v=$('#cartin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Кошик',()=>S.cart.push(Object.assign(p,{id:uid(),from:'',day:null,bought:false})));setTimeout(()=>{const i=$('#cartin');i&&i.focus()},50)}
  if(f.id==='pantadd'){const v=$('#pantin').value.trim();if(!v)return;const p=parseLine(v);act('«'+p.name+'» → Наявне',()=>S.pantry.push(Object.assign(p,{id:uid(),type:'product'})));setTimeout(()=>{const i=$('#pantin');i&&i.focus()},50)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(ui.cook){ui.cook=null;drawCook()}else closeSheet()}});
-const BUILD='2026-12-10d';
+const BUILD='2026-12-10e';
 /* keep bottom sheet above the on-screen keyboard (iOS home-screen app doesn't resize the layout) */
 (function(){const vv=window.visualViewport;if(!vv)return;const f=()=>{const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--kb',kb+'px');document.body.classList.toggle('kb',kb>80)};vv.addEventListener('resize',f);vv.addEventListener('scroll',f);f()})();
 async function checkUpdate(){try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const BUILD='([^']+)'/);if(!m||m[1]===BUILD)return;
